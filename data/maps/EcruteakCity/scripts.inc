@@ -74,7 +74,8 @@ RustboroCity_EventScript_PleaseSelectPokenav::
 	goto RustboroCity_EventScript_MatchCallTutorial
 
 RustboroCity_EventScript_MatchCallTutorial::
-	setflag FLAG_ADDED_MATCH_CALL_TO_POKENAV
+	@setflag FLAG_ADDED_MATCH_CALL_TO_POKENAV
+	setflag FLAG_ADDED_MAP_TO_POKEGEAR
 	special ScriptMenu_CreateStartMenuForPokenavTutorial
 	switch VAR_RESULT
 	case 0, RustboroCity_EventScript_PleaseSelectPokenav

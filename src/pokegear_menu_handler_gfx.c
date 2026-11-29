@@ -198,38 +198,44 @@ struct
     const u16 *gfx[MAX_POKENAV_MENUITEMS];
 } static const sPokenavMenuOptionLabelGfx[POKENAV_MENU_TYPE_COUNT] =
 {
+    //[POKENAV_MENU_TYPE_DEFAULT] =
+    //{
+    //    .yStart = 42,
+    //    .deltaY = 20,
+    //    .gfx = {
+    //        sOptionsLabelGfx_RegionMap,
+    //        sOptionsLabelGfx_Condition,
+    //        sOptionsLabelGfx_SwitchOff
+    //    }
+    //},
+    //[POKENAV_MENU_TYPE_UNLOCK_MC] =
+    //{
+    //    .yStart = 42,
+    //    .deltaY = 20,
+    //    .gfx = {
+    //        sOptionsLabelGfx_RegionMap,
+    //        sOptionsLabelGfx_Condition,
+    //        sOptionsLabelGfx_MatchCall,
+    //        sOptionsLabelGfx_SwitchOff
+    //    }
+    //},
+    //[POKENAV_MENU_TYPE_UNLOCK_MC_RIBBONS] =
+    //{
+    //    .yStart = 42,
+    //    .deltaY = 20,
+    //    .gfx = {
+    //        sOptionsLabelGfx_RegionMap,
+    //        sOptionsLabelGfx_Condition,
+    //        sOptionsLabelGfx_MatchCall,
+    //        sOptionsLabelGfx_Ribbons,
+    //        sOptionsLabelGfx_SwitchOff
+    //    }
+    //},
+    // Main menu labels are filled in at runtime from sMainMenuOptionLabelGfx
     [POKENAV_MENU_TYPE_DEFAULT] =
     {
         .yStart = 42,
         .deltaY = 20,
-        .gfx = {
-            sOptionsLabelGfx_RegionMap,
-            sOptionsLabelGfx_Condition,
-            sOptionsLabelGfx_SwitchOff
-        }
-    },
-    [POKENAV_MENU_TYPE_UNLOCK_MC] =
-    {
-        .yStart = 42,
-        .deltaY = 20,
-        .gfx = {
-            sOptionsLabelGfx_RegionMap,
-            sOptionsLabelGfx_Condition,
-            sOptionsLabelGfx_MatchCall,
-            sOptionsLabelGfx_SwitchOff
-        }
-    },
-    [POKENAV_MENU_TYPE_UNLOCK_MC_RIBBONS] =
-    {
-        .yStart = 42,
-        .deltaY = 20,
-        .gfx = {
-            sOptionsLabelGfx_RegionMap,
-            sOptionsLabelGfx_Condition,
-            sOptionsLabelGfx_MatchCall,
-            sOptionsLabelGfx_Ribbons,
-            sOptionsLabelGfx_SwitchOff
-        }
     },
     [POKENAV_MENU_TYPE_CONDITION] =
     {
@@ -254,6 +260,15 @@ struct
             sOptionsLabelGfx_Cancel
         }
     },
+};
+
+static const u16 *const sMainMenuOptionLabelGfx[] =
+{
+    [POKENAV_MENUITEM_MAP]        = sOptionsLabelGfx_RegionMap,
+    [POKENAV_MENUITEM_CONDITION]  = sOptionsLabelGfx_Condition,
+    [POKENAV_MENUITEM_MATCH_CALL] = sOptionsLabelGfx_MatchCall,
+    [POKENAV_MENUITEM_RIBBONS]    = sOptionsLabelGfx_Ribbons,
+    [POKENAV_MENUITEM_SWITCH_OFF] = sOptionsLabelGfx_SwitchOff,
 };
 
 static const struct WindowTemplate sOptionDescWindowTemplate =
@@ -845,7 +860,20 @@ static void DestroyMenuOptionSprites(void)
 static void DrawCurrentMenuOptionLabels(void)
 {
     s32 menuType = GetPokenavMenuType();
-    DrawOptionLabelGfx(sPokenavMenuOptionLabelGfx[menuType].gfx, sPokenavMenuOptionLabelGfx[menuType].yStart, sPokenavMenuOptionLabelGfx[menuType].deltaY);
+    //DrawOptionLabelGfx(sPokenavMenuOptionLabelGfx[menuType].gfx, sPokenavMenuOptionLabelGfx[menuType].yStart, sPokenavMenuOptionLabelGfx[menuType].deltaY);
+    const u16 *const *optionGfx = sPokenavMenuOptionLabelGfx[menuType].gfx;
+    const u16 *mainMenuGfx[MAX_POKENAV_MENUITEMS] = {};
+
+    if (menuType == POKENAV_MENU_TYPE_DEFAULT)
+    {
+        const u8 *items;
+        u32 i, count = GetPokenavMainMenuItems(&items);
+
+        for (i = 0; i < count; i++)
+            mainMenuGfx[i] = sMainMenuOptionLabelGfx[items[i]];
+        optionGfx = mainMenuGfx;
+    }
+    DrawOptionLabelGfx(optionGfx, sPokenavMenuOptionLabelGfx[menuType].yStart, sPokenavMenuOptionLabelGfx[menuType].deltaY);
 }
 
 static void DrawOptionLabelGfx(const u16 *const *optionGfx, s32 yPos, s32 deltaY)
