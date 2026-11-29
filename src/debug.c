@@ -26,7 +26,7 @@
 #include "m4a.h"
 #include "main.h"
 #include "main_menu.h"
-#include "match_call.h"
+#include "match_call_lc.h"
 #include "malloc.h"
 #include "map_name_popup.h"
 #include "mass_outbreak.h"
@@ -43,7 +43,7 @@
 #include "pokemon_storage_system.h"
 #include "random.h"
 #include "random_mon_generation.h"
-#include "region_map.h"
+#include "region_map_lc.h"
 #include "rtc.h"
 #include "script.h"
 #include "script_pokemon_util.h"
@@ -4273,8 +4273,8 @@ static void DebugAction_DestroyFollowerNPC(u8 taskId)
     X(SE_ORB)                       \
     X(SE_DEX_SCROLL)                \
     X(SE_DEX_PAGE)                  \
-    X(SE_POKENAV_ON)                \
-    X(SE_POKENAV_OFF)               \
+    X(SE_POKEGEAR_ON)                \
+    X(SE_POKEGEAR_OFF)               \
     X(SE_DEX_SEARCH)                \
     X(SE_EGG_HATCH)                 \
     X(SE_BALL_TRAY_ENTER)           \
@@ -4426,8 +4426,8 @@ static void DebugAction_DestroyFollowerNPC(u8 taskId)
     X(SE_RG_DEOXYS_MOVE)            \
     X(SE_RG_POKE_JUMP_SUCCESS)      \
     X(SE_RG_POKE_JUMP_FAILURE)      \
-    X(SE_POKENAV_CALL)              \
-    X(SE_POKENAV_HANG_UP)           \
+    X(SE_POKEGEAR_CALL)              \
+    X(SE_POKEGEAR_HANG_UP)           \
     X(SE_ARENA_TIMEUP1)             \
     X(SE_ARENA_TIMEUP2)             \
     X(SE_PIKE_CURTAIN_CLOSE)        \

@@ -21,19 +21,19 @@ enum
 };
 
 
-struct Pokenav_RibbonsMonList
+struct Pokegear_RibbonsMonList
 {
-    u32 (*callback)(struct Pokenav_RibbonsMonList *);
+    u32 (*callback)(struct Pokegear_RibbonsMonList *);
     u32 loopedTaskId;
     u16 winid;
     s32 boxId;
     s32 monId;
     u32 changeBgs;
     u32 saveMonList;
-    struct PokenavMonList *monList;
+    struct PokegearMonList *monList;
 };
 
-struct Pokenav_RibbonsMonMenu
+struct Pokegear_RibbonsMonMenu
 {
     bool32 (*callback)(void);
     u32 loopedTaskId;
@@ -42,15 +42,15 @@ struct Pokenav_RibbonsMonMenu
     u8 buff[BG_SCREEN_SIZE];
 };
 
-static u32 HandleRibbonsMonListInput_WaitListInit(struct Pokenav_RibbonsMonList *);
-static u32 HandleRibbonsMonListInput(struct Pokenav_RibbonsMonList *);
-static u32 RibbonsMonMenu_ReturnToMainMenu(struct Pokenav_RibbonsMonList *);
-static u32 RibbonsMonMenu_ToSummaryScreen(struct Pokenav_RibbonsMonList *);
+static u32 HandleRibbonsMonListInput_WaitListInit(struct Pokegear_RibbonsMonList *);
+static u32 HandleRibbonsMonListInput(struct Pokegear_RibbonsMonList *);
+static u32 RibbonsMonMenu_ReturnToMainMenu(struct Pokegear_RibbonsMonList *);
+static u32 RibbonsMonMenu_ToSummaryScreen(struct Pokegear_RibbonsMonList *);
 static u32 BuildPartyMonRibbonList(s32);
 static u32 InitBoxMonRibbonList(s32);
 static u32 BuildBoxMonRibbonList(s32);
 static u32 GetMonRibbonListLoopTaskFunc(s32);
-static void InsertMonListItem(struct Pokenav_RibbonsMonList *, struct PokenavMonListItem *);
+static void InsertMonListItem(struct Pokegear_RibbonsMonList *, struct PokegearMonListItem *);
 static u32 LoopedTask_OpenRibbonsMonList(s32);
 static bool32 GetRibbonsMonCurrentLoopedTaskActive(void);
 static u32 LoopedTask_RibbonsListMoveCursorUp(s32);
@@ -60,10 +60,10 @@ static u32 LoopedTask_RibbonsListMovePageDown(s32);
 static u32 LoopedTask_RibbonsListReturnToMainMenu(s32);
 static u32 LoopedTask_RibbonsListOpenSummary(s32);
 static void DrawListIndexNumber(s32, s32, s32);
-static void AddRibbonsMonListWindow(struct Pokenav_RibbonsMonMenu *);
-static void UpdateIndexNumberDisplay(struct Pokenav_RibbonsMonMenu *);
+static void AddRibbonsMonListWindow(struct Pokegear_RibbonsMonMenu *);
+static void UpdateIndexNumberDisplay(struct Pokegear_RibbonsMonMenu *);
 static void CreateRibbonMonsList(void);
-static void BufferRibbonMonInfoText(struct PokenavListItem *, u8 *);
+static void BufferRibbonMonInfoText(struct PokegearListItem *, u8 *);
 
 static const LoopedTask sMonRibbonListLoopTaskFuncs[] =
 {
@@ -72,10 +72,10 @@ static const LoopedTask sMonRibbonListLoopTaskFuncs[] =
     BuildBoxMonRibbonList
 };
 
-static const u16 sMonRibbonListFramePal[] = INCGFX_U16("graphics/pokenav/ribbons/list_bg.png", ".gbapal");
-static const u32 sMonRibbonListFrameTiles[] = INCGFX_U32("graphics/pokenav/ribbons/list_bg.png", ".4bpp.smol");
-static const u32 sMonRibbonListFrameTilemap[] = INCGFX_U32("graphics/pokenav/ribbons/list_bg.bin", ".smolTM");
-static const u16 sMonRibbonListUi_Pal[] = INCGFX_U16("graphics/pokenav/ribbons/list_ui.pal", ".gbapal");
+static const u16 sMonRibbonListFramePal[] = INCGFX_U16("graphics/pokegear/ribbons/list_bg.png", ".gbapal");
+static const u32 sMonRibbonListFrameTiles[] = INCGFX_U32("graphics/pokegear/ribbons/list_bg.png", ".4bpp.smol");
+static const u32 sMonRibbonListFrameTilemap[] = INCGFX_U32("graphics/pokegear/ribbons/list_bg.bin", ".smolTM");
+static const u16 sMonRibbonListUi_Pal[] = INCGFX_U16("graphics/pokegear/ribbons/list_ui.pal", ".gbapal");
 
 static const struct BgTemplate sMonRibbonListBgTemplates[] =
 {
@@ -124,13 +124,13 @@ static const u8 sText_MaleSymbol[] = _("{TEXT_COLORS LIGHT_RED GREEN WHITE}{BACK
 static const u8 sText_FemaleSymbol[] = _("{TEXT_COLORS LIGHT_GREEN BLUE WHITE}{BACKGROUND WHITE}♀{TEXT_COLORS DARK_GRAY LIGHT_GRAY WHITE}{BACKGROUND WHITE}");
 static const u8 sText_NoGenderSymbol[] = _("{UNK_SPACER}");
 
-bool32 PokenavCallback_Init_MonRibbonList(void)
+bool32 PokegearCallback_Init_MonRibbonList(void)
 {
-    struct Pokenav_RibbonsMonList *list = AllocSubstruct(POKENAV_SUBSTRUCT_RIBBONS_MON_LIST, sizeof(struct Pokenav_RibbonsMonList));
+    struct Pokegear_RibbonsMonList *list = AllocSubstruct(POKEGEAR_SUBSTRUCT_RIBBONS_MON_LIST, sizeof(struct Pokegear_RibbonsMonList));
     if (list == NULL)
         return FALSE;
 
-    list->monList = AllocSubstruct(POKENAV_SUBSTRUCT_MON_LIST, sizeof(struct PokenavMonList));
+    list->monList = AllocSubstruct(POKEGEAR_SUBSTRUCT_MON_LIST, sizeof(struct PokegearMonList));
     if (list->monList == NULL)
         return FALSE;
 
@@ -140,13 +140,13 @@ bool32 PokenavCallback_Init_MonRibbonList(void)
     return TRUE;
 }
 
-bool32 PokenavCallback_Init_RibbonsMonListFromSummary(void)
+bool32 PokegearCallback_Init_RibbonsMonListFromSummary(void)
 {
-    struct Pokenav_RibbonsMonList *list = AllocSubstruct(POKENAV_SUBSTRUCT_RIBBONS_MON_LIST, sizeof(struct Pokenav_RibbonsMonList));
+    struct Pokegear_RibbonsMonList *list = AllocSubstruct(POKEGEAR_SUBSTRUCT_RIBBONS_MON_LIST, sizeof(struct Pokegear_RibbonsMonList));
     if (list == NULL)
         return FALSE;
 
-    list->monList = GetSubstructPtr(POKENAV_SUBSTRUCT_MON_LIST);
+    list->monList = GetSubstructPtr(POKEGEAR_SUBSTRUCT_MON_LIST);
     list->callback = HandleRibbonsMonListInput;
     list->changeBgs = 1;
     return TRUE;
@@ -154,26 +154,26 @@ bool32 PokenavCallback_Init_RibbonsMonListFromSummary(void)
 
 u32 GetRibbonsMonListCallback(void)
 {
-    struct Pokenav_RibbonsMonList *list = GetSubstructPtr(POKENAV_SUBSTRUCT_RIBBONS_MON_LIST);
+    struct Pokegear_RibbonsMonList *list = GetSubstructPtr(POKEGEAR_SUBSTRUCT_RIBBONS_MON_LIST);
     return list->callback(list);
 }
 
 void FreeRibbonsMonList(void)
 {
-    struct Pokenav_RibbonsMonList *list = GetSubstructPtr(POKENAV_SUBSTRUCT_RIBBONS_MON_LIST);
+    struct Pokegear_RibbonsMonList *list = GetSubstructPtr(POKEGEAR_SUBSTRUCT_RIBBONS_MON_LIST);
     if (!list->saveMonList)
-        FreePokenavSubstruct(POKENAV_SUBSTRUCT_MON_LIST);
-    FreePokenavSubstruct(POKENAV_SUBSTRUCT_RIBBONS_MON_LIST);
+        FreePokegearSubstruct(POKEGEAR_SUBSTRUCT_MON_LIST);
+    FreePokegearSubstruct(POKEGEAR_SUBSTRUCT_RIBBONS_MON_LIST);
 }
 
-static u32 HandleRibbonsMonListInput_WaitListInit(struct Pokenav_RibbonsMonList *list)
+static u32 HandleRibbonsMonListInput_WaitListInit(struct Pokegear_RibbonsMonList *list)
 {
     if (!IsLoopedTaskActive(list->loopedTaskId))
         list->callback = HandleRibbonsMonListInput;
     return 0;
 }
 
-static u32 HandleRibbonsMonListInput(struct Pokenav_RibbonsMonList *list)
+static u32 HandleRibbonsMonListInput(struct Pokegear_RibbonsMonList *list)
 {
     if (JOY_REPEAT(DPAD_UP))
         return RIBBONS_MON_LIST_FUNC_MOVE_UP;
@@ -191,7 +191,7 @@ static u32 HandleRibbonsMonListInput(struct Pokenav_RibbonsMonList *list)
     }
     if (JOY_NEW(A_BUTTON))
     {
-        list->monList->currIndex = PokenavList_GetSelectedIndex();
+        list->monList->currIndex = PokegearList_GetSelectedIndex();
         list->saveMonList = 1;
         list->callback = RibbonsMonMenu_ToSummaryScreen;
         return RIBBONS_MON_LIST_FUNC_OPEN_RIBBONS_SUMMARY;
@@ -199,44 +199,44 @@ static u32 HandleRibbonsMonListInput(struct Pokenav_RibbonsMonList *list)
     return RIBBONS_MON_LIST_FUNC_NONE;
 }
 
-static u32 RibbonsMonMenu_ReturnToMainMenu(struct Pokenav_RibbonsMonList *list)
+static u32 RibbonsMonMenu_ReturnToMainMenu(struct Pokegear_RibbonsMonList *list)
 {
-    return POKENAV_MAIN_MENU_CURSOR_ON_RIBBONS;
+    return POKEGEAR_MAIN_MENU_CURSOR_ON_RIBBONS;
 }
 
-static u32 RibbonsMonMenu_ToSummaryScreen(struct Pokenav_RibbonsMonList *list)
+static u32 RibbonsMonMenu_ToSummaryScreen(struct Pokegear_RibbonsMonList *list)
 {
-    return POKENAV_RIBBONS_SUMMARY_SCREEN;
+    return POKEGEAR_RIBBONS_SUMMARY_SCREEN;
 }
 
 static u32 UpdateMonListBgs(void)
 {
-    struct Pokenav_RibbonsMonList *list = GetSubstructPtr(POKENAV_SUBSTRUCT_RIBBONS_MON_LIST);
+    struct Pokegear_RibbonsMonList *list = GetSubstructPtr(POKEGEAR_SUBSTRUCT_RIBBONS_MON_LIST);
     return list->changeBgs;
 }
 
-static struct PokenavMonListItem *GetMonRibbonMonListData(void)
+static struct PokegearMonListItem *GetMonRibbonMonListData(void)
 {
-    struct Pokenav_RibbonsMonList *list = GetSubstructPtr(POKENAV_SUBSTRUCT_RIBBONS_MON_LIST);
+    struct Pokegear_RibbonsMonList *list = GetSubstructPtr(POKEGEAR_SUBSTRUCT_RIBBONS_MON_LIST);
     return list->monList->monData;
 }
 
 static s32 GetRibbonsMonListCount(void)
 {
-    struct Pokenav_RibbonsMonList *list = GetSubstructPtr(POKENAV_SUBSTRUCT_RIBBONS_MON_LIST);
+    struct Pokegear_RibbonsMonList *list = GetSubstructPtr(POKEGEAR_SUBSTRUCT_RIBBONS_MON_LIST);
     return list->monList->listCount;
 }
 
 static s32 UNUSED GetMonRibbonSelectedMonData(void)
 {
-    struct Pokenav_RibbonsMonList *list = GetSubstructPtr(POKENAV_SUBSTRUCT_RIBBONS_MON_LIST);
-    s32 idx = PokenavList_GetSelectedIndex();
+    struct Pokegear_RibbonsMonList *list = GetSubstructPtr(POKEGEAR_SUBSTRUCT_RIBBONS_MON_LIST);
+    s32 idx = PokegearList_GetSelectedIndex();
     return list->monList->monData[idx].data;
 }
 
 static s32 GetRibbonListMenuCurrIndex(void)
 {
-    struct Pokenav_RibbonsMonList *list = GetSubstructPtr(POKENAV_SUBSTRUCT_RIBBONS_MON_LIST);
+    struct Pokegear_RibbonsMonList *list = GetSubstructPtr(POKEGEAR_SUBSTRUCT_RIBBONS_MON_LIST);
     return list->monList->currIndex;
 }
 
@@ -248,8 +248,8 @@ static u32 GetMonRibbonListLoopTaskFunc(s32 state)
 static u32 BuildPartyMonRibbonList(s32 state)
 {
     s32 i;
-    struct PokenavMonListItem item;
-    struct Pokenav_RibbonsMonList *list = GetSubstructPtr(POKENAV_SUBSTRUCT_RIBBONS_MON_LIST);
+    struct PokegearMonListItem item;
+    struct Pokegear_RibbonsMonList *list = GetSubstructPtr(POKEGEAR_SUBSTRUCT_RIBBONS_MON_LIST);
 
     list->monList->listCount = 0;
     list->monList->currIndex = 0;
@@ -276,7 +276,7 @@ static u32 BuildPartyMonRibbonList(s32 state)
 
 static u32 InitBoxMonRibbonList(s32 state)
 {
-    struct Pokenav_RibbonsMonList *list = GetSubstructPtr(POKENAV_SUBSTRUCT_RIBBONS_MON_LIST);
+    struct Pokegear_RibbonsMonList *list = GetSubstructPtr(POKEGEAR_SUBSTRUCT_RIBBONS_MON_LIST);
     list->monId = 0;
     list->boxId = 0;
     return LT_INC_AND_CONTINUE;
@@ -284,11 +284,11 @@ static u32 InitBoxMonRibbonList(s32 state)
 
 static u32 BuildBoxMonRibbonList(s32 state)
 {
-    struct Pokenav_RibbonsMonList *list = GetSubstructPtr(POKENAV_SUBSTRUCT_RIBBONS_MON_LIST);
+    struct Pokegear_RibbonsMonList *list = GetSubstructPtr(POKEGEAR_SUBSTRUCT_RIBBONS_MON_LIST);
     s32 boxId = list->boxId;
     s32 monId = list->monId;
     s32 boxCount = 0;
-    struct PokenavMonListItem item;
+    struct PokegearMonListItem item;
 
     while (boxId < TOTAL_BOXES_COUNT)
     {
@@ -322,7 +322,7 @@ static u32 BuildBoxMonRibbonList(s32 state)
     return LT_FINISH;
 }
 
-static void InsertMonListItem(struct Pokenav_RibbonsMonList *list, struct PokenavMonListItem *item)
+static void InsertMonListItem(struct Pokegear_RibbonsMonList *list, struct PokegearMonListItem *item)
 {
     u32 left = 0;
     u32 right = list->monList->listCount;
@@ -373,7 +373,7 @@ static bool32 UNUSED PlayerHasRibbonsMon(void)
 
 bool32 OpenRibbonsMonList(void)
 {
-    struct Pokenav_RibbonsMonMenu *menu = AllocSubstruct(POKENAV_SUBSTRUCT_RIBBONS_MON_MENU, sizeof(struct Pokenav_RibbonsMonMenu));
+    struct Pokegear_RibbonsMonMenu *menu = AllocSubstruct(POKEGEAR_SUBSTRUCT_RIBBONS_MON_MENU, sizeof(struct Pokegear_RibbonsMonMenu));
     if (menu == NULL)
         return FALSE;
     menu->loopedTaskId = CreateLoopedTask(LoopedTask_OpenRibbonsMonList, 1);
@@ -384,7 +384,7 @@ bool32 OpenRibbonsMonList(void)
 
 bool32 OpenRibbonsMonListFromRibbonsSummary(void)
 {
-    struct Pokenav_RibbonsMonMenu *menu = AllocSubstruct(POKENAV_SUBSTRUCT_RIBBONS_MON_MENU, sizeof(struct Pokenav_RibbonsMonMenu));
+    struct Pokegear_RibbonsMonMenu *menu = AllocSubstruct(POKEGEAR_SUBSTRUCT_RIBBONS_MON_MENU, sizeof(struct Pokegear_RibbonsMonMenu));
     if (menu == NULL)
         return FALSE;
     menu->loopedTaskId = CreateLoopedTask(LoopedTask_OpenRibbonsMonList, 1);
@@ -395,34 +395,34 @@ bool32 OpenRibbonsMonListFromRibbonsSummary(void)
 
 void CreateRibbonsMonListLoopedTask(s32 idx)
 {
-    struct Pokenav_RibbonsMonMenu *menu = GetSubstructPtr(POKENAV_SUBSTRUCT_RIBBONS_MON_MENU);
+    struct Pokegear_RibbonsMonMenu *menu = GetSubstructPtr(POKEGEAR_SUBSTRUCT_RIBBONS_MON_MENU);
     menu->loopedTaskId = CreateLoopedTask(sRibbonsMonMenuLoopTaskFuncs[idx], 1);
     menu->callback = GetRibbonsMonCurrentLoopedTaskActive;
 }
 
 bool32 IsRibbonsMonListLoopedTaskActive(void)
 {
-    struct Pokenav_RibbonsMonMenu *menu = GetSubstructPtr(POKENAV_SUBSTRUCT_RIBBONS_MON_MENU);
+    struct Pokegear_RibbonsMonMenu *menu = GetSubstructPtr(POKEGEAR_SUBSTRUCT_RIBBONS_MON_MENU);
     return menu->callback();
 }
 
 bool32 GetRibbonsMonCurrentLoopedTaskActive(void)
 {
-    struct Pokenav_RibbonsMonMenu *menu = GetSubstructPtr(POKENAV_SUBSTRUCT_RIBBONS_MON_MENU);
+    struct Pokegear_RibbonsMonMenu *menu = GetSubstructPtr(POKEGEAR_SUBSTRUCT_RIBBONS_MON_MENU);
     return IsLoopedTaskActive(menu->loopedTaskId);
 }
 
 void FreeRibbonsMonMenu(void)
 {
-    struct Pokenav_RibbonsMonMenu *menu = GetSubstructPtr(POKENAV_SUBSTRUCT_RIBBONS_MON_MENU);
-    DestroyPokenavList();
+    struct Pokegear_RibbonsMonMenu *menu = GetSubstructPtr(POKEGEAR_SUBSTRUCT_RIBBONS_MON_MENU);
+    DestroyPokegearList();
     RemoveWindow(menu->winid);
-    FreePokenavSubstruct(POKENAV_SUBSTRUCT_RIBBONS_MON_MENU);
+    FreePokegearSubstruct(POKEGEAR_SUBSTRUCT_RIBBONS_MON_MENU);
 }
 
 static u32 LoopedTask_OpenRibbonsMonList(s32 state)
 {
-    struct Pokenav_RibbonsMonMenu *menu = GetSubstructPtr(POKENAV_SUBSTRUCT_RIBBONS_MON_MENU);
+    struct Pokegear_RibbonsMonMenu *menu = GetSubstructPtr(POKEGEAR_SUBSTRUCT_RIBBONS_MON_MENU);
     switch (state)
     {
     case 0:
@@ -449,7 +449,7 @@ static u32 LoopedTask_OpenRibbonsMonList(s32 state)
         CreateRibbonMonsList();
         return LT_INC_AND_PAUSE;
     case 3:
-        if (IsCreatePokenavListTaskActive())
+        if (IsCreatePokegearListTaskActive())
             return LT_PAUSE;
         AddRibbonsMonListWindow(menu);
         return LT_INC_AND_PAUSE;
@@ -459,11 +459,11 @@ static u32 LoopedTask_OpenRibbonsMonList(s32 state)
         ShowBg(2);
         HideBg(3);
         PrintHelpBarText(HELPBAR_RIBBONS_MON_LIST);
-        PokenavFadeScreen(POKENAV_FADE_FROM_BLACK);
+        PokegearFadeScreen(POKEGEAR_FADE_FROM_BLACK);
         if (!menu->fromSummary)
         {
-            LoadLeftHeaderGfxForIndex(POKENAV_GFX_RIBBONS_MENU);
-            ShowLeftHeaderGfx(POKENAV_GFX_RIBBONS_MENU, TRUE, FALSE);
+            LoadLeftHeaderGfxForIndex(POKEGEAR_GFX_RIBBONS_MENU);
+            ShowLeftHeaderGfx(POKEGEAR_GFX_RIBBONS_MENU, TRUE, FALSE);
         }
         return LT_INC_AND_PAUSE;
     case 5:
@@ -478,11 +478,11 @@ static u32 LoopedTask_OpenRibbonsMonList(s32 state)
 
 static u32 LoopedTask_RibbonsListMoveCursorUp(s32 state)
 {
-    struct Pokenav_RibbonsMonMenu *menu = GetSubstructPtr(POKENAV_SUBSTRUCT_RIBBONS_MON_MENU);
+    struct Pokegear_RibbonsMonMenu *menu = GetSubstructPtr(POKEGEAR_SUBSTRUCT_RIBBONS_MON_MENU);
     switch (state)
     {
     case 0:
-        switch (PokenavList_MoveCursorUp())
+        switch (PokegearList_MoveCursorUp())
         {
         case 0:
             return LT_FINISH;
@@ -495,7 +495,7 @@ static u32 LoopedTask_RibbonsListMoveCursorUp(s32 state)
         }
         return LT_INC_AND_PAUSE;
     case 1:
-        if (PokenavList_IsMoveWindowTaskActive())
+        if (PokegearList_IsMoveWindowTaskActive())
             return LT_PAUSE;
         // fallthrough
     case 2:
@@ -511,11 +511,11 @@ static u32 LoopedTask_RibbonsListMoveCursorUp(s32 state)
 
 static u32 LoopedTask_RibbonsListMoveCursorDown(s32 state)
 {
-    struct Pokenav_RibbonsMonMenu *menu = GetSubstructPtr(POKENAV_SUBSTRUCT_RIBBONS_MON_MENU);
+    struct Pokegear_RibbonsMonMenu *menu = GetSubstructPtr(POKEGEAR_SUBSTRUCT_RIBBONS_MON_MENU);
     switch (state)
     {
     case 0:
-        switch (PokenavList_MoveCursorDown())
+        switch (PokegearList_MoveCursorDown())
         {
         case 0:
             return LT_FINISH;
@@ -528,7 +528,7 @@ static u32 LoopedTask_RibbonsListMoveCursorDown(s32 state)
         }
         return LT_INC_AND_PAUSE;
     case 1:
-        if (PokenavList_IsMoveWindowTaskActive())
+        if (PokegearList_IsMoveWindowTaskActive())
             return LT_PAUSE;
         // fallthrough
     case 2:
@@ -544,11 +544,11 @@ static u32 LoopedTask_RibbonsListMoveCursorDown(s32 state)
 
 static u32 LoopedTask_RibbonsListMovePageUp(s32 state)
 {
-    struct Pokenav_RibbonsMonMenu *menu = GetSubstructPtr(POKENAV_SUBSTRUCT_RIBBONS_MON_MENU);
+    struct Pokegear_RibbonsMonMenu *menu = GetSubstructPtr(POKEGEAR_SUBSTRUCT_RIBBONS_MON_MENU);
     switch (state)
     {
     case 0:
-        switch (PokenavList_PageUp())
+        switch (PokegearList_PageUp())
         {
         case 0:
             return LT_FINISH;
@@ -561,7 +561,7 @@ static u32 LoopedTask_RibbonsListMovePageUp(s32 state)
         }
         return LT_INC_AND_PAUSE;
     case 1:
-        if (PokenavList_IsMoveWindowTaskActive())
+        if (PokegearList_IsMoveWindowTaskActive())
             return LT_PAUSE;
         // fallthrough
     case 2:
@@ -577,11 +577,11 @@ static u32 LoopedTask_RibbonsListMovePageUp(s32 state)
 
 static u32 LoopedTask_RibbonsListMovePageDown(s32 state)
 {
-    struct Pokenav_RibbonsMonMenu *menu = GetSubstructPtr(POKENAV_SUBSTRUCT_RIBBONS_MON_MENU);
+    struct Pokegear_RibbonsMonMenu *menu = GetSubstructPtr(POKEGEAR_SUBSTRUCT_RIBBONS_MON_MENU);
     switch (state)
     {
     case 0:
-        switch (PokenavList_PageDown())
+        switch (PokegearList_PageDown())
         {
         case 0:
             return LT_FINISH;
@@ -594,7 +594,7 @@ static u32 LoopedTask_RibbonsListMovePageDown(s32 state)
         }
         return LT_INC_AND_PAUSE;
     case 1:
-        if (PokenavList_IsMoveWindowTaskActive())
+        if (PokegearList_IsMoveWindowTaskActive())
             return LT_PAUSE;
         // fallthrough
     case 2:
@@ -614,7 +614,7 @@ static u32 LoopedTask_RibbonsListReturnToMainMenu(s32 state)
     {
     case 0:
         PlaySE(SE_SELECT);
-        PokenavFadeScreen(POKENAV_FADE_TO_BLACK);
+        PokegearFadeScreen(POKEGEAR_FADE_TO_BLACK);
         SlideMenuHeaderDown();
         return LT_INC_AND_PAUSE;
     case 1:
@@ -634,7 +634,7 @@ static u32 LoopedTask_RibbonsListOpenSummary(s32 state)
     {
     case 0:
         PlaySE(SE_SELECT);
-        PokenavFadeScreen(POKENAV_FADE_TO_BLACK);
+        PokegearFadeScreen(POKEGEAR_FADE_TO_BLACK);
         return LT_INC_AND_PAUSE;
     case 1:
         if (IsPaletteFadeActive())
@@ -644,7 +644,7 @@ static u32 LoopedTask_RibbonsListOpenSummary(s32 state)
     return LT_FINISH;
 }
 
-static void AddRibbonsMonListWindow(struct Pokenav_RibbonsMonMenu *menu)
+static void AddRibbonsMonListWindow(struct Pokegear_RibbonsMonMenu *menu)
 {
     s32 listCount;
     menu->winid = AddWindow(&sRibbonsMonListWindowTemplate);
@@ -655,9 +655,9 @@ static void AddRibbonsMonListWindow(struct Pokenav_RibbonsMonMenu *menu)
     UpdateIndexNumberDisplay(menu);
 }
 
-static void UpdateIndexNumberDisplay(struct Pokenav_RibbonsMonMenu *menu)
+static void UpdateIndexNumberDisplay(struct Pokegear_RibbonsMonMenu *menu)
 {
-    s32 listIndex = PokenavList_GetSelectedIndex();
+    s32 listIndex = PokegearList_GetSelectedIndex();
     s32 listCount = GetRibbonsMonListCount();
     DrawListIndexNumber(menu->winid, listIndex + 1, listCount);
     CopyWindowToVram(menu->winid, COPYWIN_GFX);
@@ -678,10 +678,10 @@ static void DrawListIndexNumber(s32 windowId, s32 index, s32 max)
 
 static void CreateRibbonMonsList(void)
 {
-    struct PokenavListTemplate template;
-    template.list = (struct PokenavListItem *)GetMonRibbonMonListData();
+    struct PokegearListTemplate template;
+    template.list = (struct PokegearListItem *)GetMonRibbonMonListData();
     template.count = GetRibbonsMonListCount();
-    template.itemSize = sizeof(struct PokenavListItem);
+    template.itemSize = sizeof(struct PokegearListItem);
     template.startIndex = GetRibbonListMenuCurrIndex();
     template.item_X = 13;
     template.windowWidth = 17;
@@ -691,17 +691,17 @@ static void CreateRibbonMonsList(void)
     template.fontId = FONT_NORMAL;
     template.bufferItemFunc = BufferRibbonMonInfoText;
     template.iconDrawFunc = NULL;
-    CreatePokenavList(&sMonRibbonListBgTemplates[1], &template, 0);
+    CreatePokegearList(&sMonRibbonListBgTemplates[1], &template, 0);
 }
 
 // Buffers the "Nickname gender/level" text for the ribbon mon list
-static void BufferRibbonMonInfoText(struct PokenavListItem *listItem, u8 *dest)
+static void BufferRibbonMonInfoText(struct PokegearListItem *listItem, u8 *dest)
 {
     u8 gender;
     u8 level;
     u8 *s, *end;
     const u8 *genderStr;
-    struct PokenavMonListItem *item = (struct PokenavMonListItem *)listItem;
+    struct PokegearMonListItem *item = (struct PokegearMonListItem *)listItem;
     u32 fontId;
 
     // Mon is in party

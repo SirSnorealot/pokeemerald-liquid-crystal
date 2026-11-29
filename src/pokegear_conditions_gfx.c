@@ -24,11 +24,11 @@ static u32 LoopedTask_CloseMonMarkingsWindow(s32);
 
 static u8 sInitialLoadId; // Never read
 
-const u16 gConditionGraphData_Pal[] = INCGFX_U16("graphics/pokenav/condition/graph_data.pal", ".gbapal");
-const u16 gConditionText_Pal[] = INCGFX_U16("graphics/pokenav/condition/text.pal", ".gbapal");
-static const u32 sConditionGraphData_Gfx[] = INCGFX_U32("graphics/pokenav/condition/graph_data.png", ".4bpp.smol");
-static const u32 sConditionGraphData_Tilemap[] = INCGFX_U32("graphics/pokenav/condition/graph_data.bin", ".smolTM");
-static const u16 sMonMarkings_Pal[] = INCGFX_U16("graphics/pokenav/condition/mon_markings.pal", ".gbapal");
+const u16 gConditionGraphData_Pal[] = INCGFX_U16("graphics/pokegear/condition/graph_data.pal", ".gbapal");
+const u16 gConditionText_Pal[] = INCGFX_U16("graphics/pokegear/condition/text.pal", ".gbapal");
+static const u32 sConditionGraphData_Gfx[] = INCGFX_U32("graphics/pokegear/condition/graph_data.png", ".4bpp.smol");
+static const u32 sConditionGraphData_Tilemap[] = INCGFX_U32("graphics/pokegear/condition/graph_data.bin", ".smolTM");
+static const u16 sMonMarkings_Pal[] = INCGFX_U16("graphics/pokegear/condition/mon_markings.pal", ".gbapal");
 
 static const u8 gText_Number2[] = _("No. ");
 
@@ -120,7 +120,7 @@ static const LoopedTask sLoopedTaskFuncs[] =
 
 typedef u8 ALIGNED(4) TilemapBuffer[BG_SCREEN_SIZE];
 
-struct Pokenav_ConditionMenuGfx
+struct Pokegear_ConditionMenuGfx
 {
     u32 loopedTaskId;
     TilemapBuffer tilemapBuffers[3];
@@ -143,7 +143,7 @@ struct Pokenav_ConditionMenuGfx
     u8 filler2[0xFA3];
 };
 
-extern s8 GetConditionGraphMenuCurrentLoadIndex(void); // This function's declaration here is s8 vs. u8 in pokenav_conditions.c
+extern s8 GetConditionGraphMenuCurrentLoadIndex(void); // This function's declaration here is s8 vs. u8 in pokegear_conditions.c
 
 static u32 LoopedTask_OpenConditionGraphMenu(s32);
 static u32 GetConditionGraphMenuLoopedTaskActive(void);
@@ -151,7 +151,7 @@ static void CreateConditionMonPic(u8);
 static void CreateMonMarkingsOrPokeballIndicators(void);
 static void CopyUnusedConditionWindowsToVram(void);
 static bool32 UpdateConditionGraphMenuWindows(u8, u16, bool8);
-static void VBlankCB_PokenavConditionGraph(void);
+static void VBlankCB_PokegearConditionGraph(void);
 static void DoConditionGraphEnterTransition(void);
 static void DoConditionGraphExitTransition(void);
 static void SetExitVBlank(void);
@@ -159,7 +159,7 @@ static void ToggleGraphData(bool8);
 
 bool32 OpenConditionGraphMenu(void)
 {
-    struct Pokenav_ConditionMenuGfx *menu = AllocSubstruct(POKENAV_SUBSTRUCT_CONDITION_GRAPH_MENU_GFX, sizeof(struct Pokenav_ConditionMenuGfx));
+    struct Pokegear_ConditionMenuGfx *menu = AllocSubstruct(POKEGEAR_SUBSTRUCT_CONDITION_GRAPH_MENU_GFX, sizeof(struct Pokegear_ConditionMenuGfx));
 
     if (menu == NULL)
         return FALSE;
@@ -173,26 +173,26 @@ bool32 OpenConditionGraphMenu(void)
 
 void CreateConditionGraphMenuLoopedTask(s32 id)
 {
-    struct Pokenav_ConditionMenuGfx *menu = GetSubstructPtr(POKENAV_SUBSTRUCT_CONDITION_GRAPH_MENU_GFX);
+    struct Pokegear_ConditionMenuGfx *menu = GetSubstructPtr(POKEGEAR_SUBSTRUCT_CONDITION_GRAPH_MENU_GFX);
     menu->loopedTaskId = CreateLoopedTask(sLoopedTaskFuncs[id], 1);
     menu->callback = GetConditionGraphMenuLoopedTaskActive;
 }
 
 u32 IsConditionGraphMenuLoopedTaskActive(void)
 {
-    struct Pokenav_ConditionMenuGfx *menu = GetSubstructPtr(POKENAV_SUBSTRUCT_CONDITION_GRAPH_MENU_GFX);
+    struct Pokegear_ConditionMenuGfx *menu = GetSubstructPtr(POKEGEAR_SUBSTRUCT_CONDITION_GRAPH_MENU_GFX);
     return menu->callback();
 }
 
 static u32 GetConditionGraphMenuLoopedTaskActive(void)
 {
-    struct Pokenav_ConditionMenuGfx *menu = GetSubstructPtr(POKENAV_SUBSTRUCT_CONDITION_GRAPH_MENU_GFX);
+    struct Pokegear_ConditionMenuGfx *menu = GetSubstructPtr(POKEGEAR_SUBSTRUCT_CONDITION_GRAPH_MENU_GFX);
     return IsLoopedTaskActive(menu->loopedTaskId);
 }
 
 static u32 LoopedTask_OpenConditionGraphMenu(s32 state)
 {
-    struct Pokenav_ConditionMenuGfx *menu = GetSubstructPtr(POKENAV_SUBSTRUCT_CONDITION_GRAPH_MENU_GFX);
+    struct Pokegear_ConditionMenuGfx *menu = GetSubstructPtr(POKEGEAR_SUBSTRUCT_CONDITION_GRAPH_MENU_GFX);
 
     switch (state)
     {
@@ -211,7 +211,7 @@ static u32 LoopedTask_OpenConditionGraphMenu(s32 state)
         SetGpuReg(REG_OFFSET_DISPCNT, DISPCNT_WIN0_ON | DISPCNT_WIN1_ON | DISPCNT_OBJ_ON | DISPCNT_OBJ_1D_MAP | DISPCNT_BG0_ON | DISPCNT_BG3_ON);
         SetGpuReg(REG_OFFSET_BLDCNT, BLDCNT_TGT1_BG2 | BLDCNT_EFFECT_BLEND | BLDCNT_TGT2_BG3);
         SetGpuReg(REG_OFFSET_BLDALPHA, BLDALPHA_BLEND(11, 4));
-        DecompressAndCopyTileDataToVram(3, gPokenavCondition_Gfx, 0, 0, 0);
+        DecompressAndCopyTileDataToVram(3, gPokegearCondition_Gfx, 0, 0, 0);
         return LT_INC_AND_PAUSE;
     case 2:
         if (FreeTempTileDataBuffersIfPossible())
@@ -222,13 +222,13 @@ static u32 LoopedTask_OpenConditionGraphMenu(s32 state)
          if (FreeTempTileDataBuffersIfPossible())
             return LT_PAUSE;
 
-        DecompressDataWithHeaderVram(gPokenavCondition_Tilemap, menu->tilemapBuffers[0]);
+        DecompressDataWithHeaderVram(gPokegearCondition_Tilemap, menu->tilemapBuffers[0]);
         SetBgTilemapBuffer(3, menu->tilemapBuffers[0]);
         if (IsConditionMenuSearchMode() == TRUE)
-            CopyToBgTilemapBufferRect(3, gPokenavOptions_Tilemap, 0, 5, 9, 4);
+            CopyToBgTilemapBufferRect(3, gPokegearOptions_Tilemap, 0, 5, 9, 4);
 
         CopyBgTilemapBufferToVram(3);
-        CopyPaletteIntoBufferUnfaded(gPokenavCondition_Pal, BG_PLTT_ID(1), PLTT_SIZE_4BPP);
+        CopyPaletteIntoBufferUnfaded(gPokegearCondition_Pal, BG_PLTT_ID(1), PLTT_SIZE_4BPP);
         CopyPaletteIntoBufferUnfaded(gConditionText_Pal, BG_PLTT_ID(15), PLTT_SIZE_4BPP);
         menu->monTransitionX = -80;
         return LT_INC_AND_PAUSE;
@@ -299,12 +299,12 @@ static u32 LoopedTask_OpenConditionGraphMenu(s32 state)
             PrintHelpBarText(HELPBAR_CONDITION_MON_STATUS);
         return LT_INC_AND_PAUSE;
     case 15:
-        PokenavFadeScreen(POKENAV_FADE_FROM_BLACK);
+        PokegearFadeScreen(POKEGEAR_FADE_FROM_BLACK);
         if (!IsConditionMenuSearchMode())
         {
-            LoadLeftHeaderGfxForIndex(POKENAV_GFX_PARTY_MENU);
-            ShowLeftHeaderGfx(POKENAV_GFX_CONDITION_MENU, TRUE, FALSE);
-            ShowLeftHeaderGfx(POKENAV_GFX_PARTY_MENU, TRUE, FALSE);
+            LoadLeftHeaderGfxForIndex(POKEGEAR_GFX_PARTY_MENU);
+            ShowLeftHeaderGfx(POKEGEAR_GFX_CONDITION_MENU, TRUE, FALSE);
+            ShowLeftHeaderGfx(POKEGEAR_GFX_PARTY_MENU, TRUE, FALSE);
         }
         return LT_INC_AND_PAUSE;
     case 16:
@@ -312,7 +312,7 @@ static u32 LoopedTask_OpenConditionGraphMenu(s32 state)
             return LT_PAUSE;
         if (!IsConditionMenuSearchMode() && AreLeftHeaderSpritesMoving())
             return LT_PAUSE;
-        SetVBlankCallback_(VBlankCB_PokenavConditionGraph);
+        SetVBlankCallback_(VBlankCB_PokegearConditionGraph);
         return LT_INC_AND_PAUSE;
     case 17:
         DoConditionGraphEnterTransition();
@@ -342,7 +342,7 @@ static u32 LoopedTask_OpenConditionGraphMenu(s32 state)
 
 static u32 LoopedTask_ExitConditionGraphMenu(s32 state)
 {
-    struct Pokenav_ConditionMenuGfx *menu = GetSubstructPtr(POKENAV_SUBSTRUCT_CONDITION_GRAPH_MENU_GFX);
+    struct Pokegear_ConditionMenuGfx *menu = GetSubstructPtr(POKEGEAR_SUBSTRUCT_CONDITION_GRAPH_MENU_GFX);
 
     switch (state)
     {
@@ -356,7 +356,7 @@ static u32 LoopedTask_ExitConditionGraphMenu(s32 state)
         ToggleGraphData(FALSE);
         return LT_INC_AND_CONTINUE;
     case 2:
-        PokenavFadeScreen(POKENAV_FADE_TO_BLACK);
+        PokegearFadeScreen(POKEGEAR_FADE_TO_BLACK);
         if (!IsConditionMenuSearchMode())
             SlideMenuHeaderDown();
         return LT_INC_AND_PAUSE;
@@ -375,7 +375,7 @@ static u32 LoopedTask_ExitConditionGraphMenu(s32 state)
 
 static u32 LoopedTask_TransitionMons(s32 state)
 {
-    struct Pokenav_ConditionMenuGfx *menu = GetSubstructPtr(POKENAV_SUBSTRUCT_CONDITION_GRAPH_MENU_GFX);
+    struct Pokegear_ConditionMenuGfx *menu = GetSubstructPtr(POKEGEAR_SUBSTRUCT_CONDITION_GRAPH_MENU_GFX);
     struct ConditionGraph *graph = GetConditionGraphPtr();
 
     switch (state)
@@ -432,7 +432,7 @@ static u32 LoopedTask_TransitionMons(s32 state)
 
 static u32 LoopedTask_MoveCursorNoTransition(s32 state)
 {
-    struct Pokenav_ConditionMenuGfx *menu = GetSubstructPtr(POKENAV_SUBSTRUCT_CONDITION_GRAPH_MENU_GFX);
+    struct Pokegear_ConditionMenuGfx *menu = GetSubstructPtr(POKEGEAR_SUBSTRUCT_CONDITION_GRAPH_MENU_GFX);
 
     switch (state)
     {
@@ -476,7 +476,7 @@ static u32 LoopedTask_MoveCursorNoTransition(s32 state)
 
 static u32 LoopedTask_SlideMonOut(s32 state)
 {
-    struct Pokenav_ConditionMenuGfx *menu = GetSubstructPtr(POKENAV_SUBSTRUCT_CONDITION_GRAPH_MENU_GFX);
+    struct Pokegear_ConditionMenuGfx *menu = GetSubstructPtr(POKEGEAR_SUBSTRUCT_CONDITION_GRAPH_MENU_GFX);
 
     switch (state)
     {
@@ -562,7 +562,7 @@ static bool32 UpdateConditionGraphMenuWindows(u8 mode, u16 bufferIndex, bool8 wi
 {
     u8 text[32];
     const u8 *str;
-    struct Pokenav_ConditionMenuGfx *menu = GetSubstructPtr(POKENAV_SUBSTRUCT_CONDITION_GRAPH_MENU_GFX);
+    struct Pokegear_ConditionMenuGfx *menu = GetSubstructPtr(POKEGEAR_SUBSTRUCT_CONDITION_GRAPH_MENU_GFX);
 
     switch (mode)
     {
@@ -633,7 +633,7 @@ static bool32 UpdateConditionGraphMenuWindows(u8 mode, u16 bufferIndex, bool8 wi
 
 static void CopyUnusedConditionWindowsToVram(void)
 {
-    struct Pokenav_ConditionMenuGfx *menu = GetSubstructPtr(POKENAV_SUBSTRUCT_CONDITION_GRAPH_MENU_GFX);
+    struct Pokegear_ConditionMenuGfx *menu = GetSubstructPtr(POKEGEAR_SUBSTRUCT_CONDITION_GRAPH_MENU_GFX);
 
     CopyWindowToVram(menu->unusedWindowId1, COPYWIN_FULL);
     CopyWindowToVram(menu->unusedWindowId2, COPYWIN_FULL);
@@ -668,7 +668,7 @@ static void CreateMonMarkingsOrPokeballIndicators(void)
     struct SpriteSheet sprSheet;
     struct Sprite *sprite;
     u16 i, spriteId;
-    struct Pokenav_ConditionMenuGfx *menu = GetSubstructPtr(POKENAV_SUBSTRUCT_CONDITION_GRAPH_MENU_GFX);
+    struct Pokegear_ConditionMenuGfx *menu = GetSubstructPtr(POKEGEAR_SUBSTRUCT_CONDITION_GRAPH_MENU_GFX);
 
     LoadConditionSelectionIcons(sprSheets, &sprTemplate, sprPals);
     if (IsConditionMenuSearchMode() == TRUE)
@@ -684,13 +684,13 @@ static void CreateMonMarkingsOrPokeballIndicators(void)
         sprite->y = 32;
         sprite->callback = MonMarkingsCallback;
         menu->monMarksSprite = sprite;
-        PokenavFillPalette(IndexOfSpritePaletteTag(TAG_CONDITION_MON_MARKINGS), 0);
+        PokegearFillPalette(IndexOfSpritePaletteTag(TAG_CONDITION_MON_MARKINGS), 0);
     }
     else
     {
         // Party Mode, load Pokéball selection icons
         LoadSpriteSheets(sprSheets);
-        Pokenav_AllocAndLoadPalettes(sprPals);
+        Pokegear_AllocAndLoadPalettes(sprPals);
 
         // Add icons for occupied slots
         for (i = 0; i < GetMonListCount() - 1; i++)
@@ -744,10 +744,10 @@ static void CreateMonMarkingsOrPokeballIndicators(void)
     LoadConditionSparkle(&sprSheet, &sprPals[0]);
     LoadSpriteSheet(&sprSheet);
     sprPals[1].data = NULL;
-    Pokenav_AllocAndLoadPalettes(sprPals);
+    Pokegear_AllocAndLoadPalettes(sprPals);
 }
 
-static void FreeConditionMenuGfx(struct Pokenav_ConditionMenuGfx *menu)
+static void FreeConditionMenuGfx(struct Pokegear_ConditionMenuGfx *menu)
 {
     u8 i;
 
@@ -781,7 +781,7 @@ static void FreeConditionMenuGfx(struct Pokenav_ConditionMenuGfx *menu)
 
 void FreeConditionGraphMenuSubstruct2(void)
 {
-    struct Pokenav_ConditionMenuGfx *menu = GetSubstructPtr(POKENAV_SUBSTRUCT_CONDITION_GRAPH_MENU_GFX);
+    struct Pokegear_ConditionMenuGfx *menu = GetSubstructPtr(POKEGEAR_SUBSTRUCT_CONDITION_GRAPH_MENU_GFX);
 
     RemoveWindow(menu->nameGenderWindowId);
     if (IsConditionMenuSearchMode() == TRUE)
@@ -798,12 +798,12 @@ void FreeConditionGraphMenuSubstruct2(void)
     SetGpuReg(REG_OFFSET_DISPCNT, DISPCNT_OBJ_ON | DISPCNT_BG0_ON | DISPCNT_OBJ_1D_MAP);
     FreeConditionMenuGfx(menu);
     SetExitVBlank();
-    FreePokenavSubstruct(POKENAV_SUBSTRUCT_CONDITION_GRAPH_MENU_GFX);
+    FreePokegearSubstruct(POKEGEAR_SUBSTRUCT_CONDITION_GRAPH_MENU_GFX);
 }
 
 void MonPicGfxSpriteCallback(struct Sprite *sprite)
 {
-    struct Pokenav_ConditionMenuGfx *menu = GetSubstructPtr(POKENAV_SUBSTRUCT_CONDITION_GRAPH_MENU_GFX);
+    struct Pokegear_ConditionMenuGfx *menu = GetSubstructPtr(POKEGEAR_SUBSTRUCT_CONDITION_GRAPH_MENU_GFX);
     sprite->x = menu->monTransitionX + 38;
 }
 
@@ -813,7 +813,7 @@ static void CreateConditionMonPic(u8 id)
     struct SpriteSheet sprSheet;
     struct SpritePalette sprPal;
     u8 spriteId;
-    struct Pokenav_ConditionMenuGfx *menu = GetSubstructPtr(POKENAV_SUBSTRUCT_CONDITION_GRAPH_MENU_GFX);
+    struct Pokegear_ConditionMenuGfx *menu = GetSubstructPtr(POKEGEAR_SUBSTRUCT_CONDITION_GRAPH_MENU_GFX);
 
     if (menu->monPicSpriteId == SPRITE_NONE)
     {
@@ -845,7 +845,7 @@ static void CreateConditionMonPic(u8 id)
     }
 }
 
-static void VBlankCB_PokenavConditionGraph(void)
+static void VBlankCB_PokegearConditionGraph(void)
 {
     struct ConditionGraph *graph = GetConditionGraphPtr();
     LoadOam();
@@ -857,7 +857,7 @@ static void VBlankCB_PokenavConditionGraph(void)
 
 static void SetExitVBlank(void)
 {
-    SetPokenavVBlankCallback();
+    SetPokegearVBlankCallback();
 }
 
 static void ToggleGraphData(bool8 showBg)
@@ -891,7 +891,7 @@ static void DoConditionGraphExitTransition(void)
 
 u8 GetMonMarkingsData(void)
 {
-    struct Pokenav_ConditionMenuGfx *menu = GetSubstructPtr(POKENAV_SUBSTRUCT_CONDITION_GRAPH_MENU_GFX);
+    struct Pokegear_ConditionMenuGfx *menu = GetSubstructPtr(POKEGEAR_SUBSTRUCT_CONDITION_GRAPH_MENU_GFX);
 
     if (IsConditionMenuSearchMode() == 1)
         return menu->marksMenu.markings;

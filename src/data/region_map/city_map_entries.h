@@ -1,3 +1,5 @@
+#if IS_FRLG
+
 static const struct CityMapEntry sPokenavCityMaps[NUM_CITY_MAPS] =
 {
     {
@@ -111,3 +113,5 @@ static const struct CityMapEntry sPokenavCityMaps[NUM_CITY_MAPS] =
         .tilemap = gPokenavCityMap_EverGrande_1,
     },
 };
+
+#endif // !IS_FRLG

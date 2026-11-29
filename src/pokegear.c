@@ -14,17 +14,17 @@
 #define LOOPED_TASK_PRIMARY_ID(taskId) (taskId & 0xFFFF)
 #define LOOPED_TASK_SECONDARY_ID(taskId) (taskId >> 16)
 
-struct PokenavResources
+struct PokegearResources
 {
     u32 (*currentMenuCb1)(void);
     u32 currentMenuIndex;
     u16 mode;
     u16 conditionSearchId;
     bool32 hasAnyRibbons;
-    void *substructPtrs[POKENAV_SUBSTRUCT_COUNT];
+    void *substructPtrs[POKEGEAR_SUBSTRUCT_COUNT];
 };
 
-struct PokenavCallbacks
+struct PokegearCallbacks
 {
     bool32 (*init)(void);
     u32 (*callback)(void);
@@ -37,93 +37,93 @@ struct PokenavCallbacks
 
 static u32 GetCurrentMenuCB(void);
 static u32 IsActiveMenuLoopTaskActive_(void);
-static bool32 SetActivePokenavMenu(u32);
+static bool32 SetActivePokegearMenu(u32);
 static bool32 AnyMonHasRibbon(void);
-static void InitPokenavResources(struct PokenavResources *);
+static void InitPokegearResources(struct PokegearResources *);
 static void InitKeys_(void);
-static void FreePokenavResources(void);
-static void VBlankCB_Pokenav(void);
-static void CB2_Pokenav(void);
+static void FreePokegearResources(void);
+static void VBlankCB_Pokegear(void);
+static void CB2_Pokegear(void);
 static void Task_RunLoopedTask_LinkMode(u8);
 static void Task_RunLoopedTask(u8);
-static void Task_Pokenav(u8);
-static void CB2_InitPokenavForTutorial(void);
+static void Task_Pokegear(u8);
+static void CB2_InitPokegearForTutorial(void);
 
-const struct PokenavCallbacks PokenavMenuCallbacks[15] =
+const struct PokegearCallbacks PokegearMenuCallbacks[15] =
 {
-    [POKENAV_MAIN_MENU - POKENAV_MENU_IDS_START] =
+    [POKEGEAR_MAIN_MENU - POKEGEAR_MENU_IDS_START] =
     {
-        .init = PokenavCallback_Init_MainMenuCursorOnMap,
+        .init = PokegearCallback_Init_MainMenuCursorOnMap,
         .callback = GetMenuHandlerCallback,
-        .open = OpenPokenavMenuInitial,
+        .open = OpenPokegearMenuInitial,
         .createLoopTask = CreateMenuHandlerLoopedTask,
         .isLoopTaskActive = IsMenuHandlerLoopedTaskActive,
         .free1 = FreeMenuHandlerSubstruct1,
         .free2 = FreeMenuHandlerSubstruct2,
     },
-    [POKENAV_MAIN_MENU_CURSOR_ON_MAP - POKENAV_MENU_IDS_START] =
+    [POKEGEAR_MAIN_MENU_CURSOR_ON_MAP - POKEGEAR_MENU_IDS_START] =
     {
-        .init = PokenavCallback_Init_MainMenuCursorOnMap,
+        .init = PokegearCallback_Init_MainMenuCursorOnMap,
         .callback = GetMenuHandlerCallback,
-        .open = OpenPokenavMenuNotInitial,
+        .open = OpenPokegearMenuNotInitial,
         .createLoopTask = CreateMenuHandlerLoopedTask,
         .isLoopTaskActive = IsMenuHandlerLoopedTaskActive,
         .free1 = FreeMenuHandlerSubstruct1,
         .free2 = FreeMenuHandlerSubstruct2,
     },
-    [POKENAV_CONDITION_MENU - POKENAV_MENU_IDS_START] =
+    [POKEGEAR_CONDITION_MENU - POKEGEAR_MENU_IDS_START] =
     {
-        .init = PokenavCallback_Init_ConditionMenu,
+        .init = PokegearCallback_Init_ConditionMenu,
         .callback = GetMenuHandlerCallback,
-        .open = OpenPokenavMenuNotInitial,
+        .open = OpenPokegearMenuNotInitial,
         .createLoopTask = CreateMenuHandlerLoopedTask,
         .isLoopTaskActive = IsMenuHandlerLoopedTaskActive,
         .free1 = FreeMenuHandlerSubstruct1,
         .free2 = FreeMenuHandlerSubstruct2,
     },
-    [POKENAV_CONDITION_SEARCH_MENU - POKENAV_MENU_IDS_START] =
+    [POKEGEAR_CONDITION_SEARCH_MENU - POKEGEAR_MENU_IDS_START] =
     {
-        .init = PokenavCallback_Init_ConditionSearchMenu,
+        .init = PokegearCallback_Init_ConditionSearchMenu,
         .callback = GetMenuHandlerCallback,
-        .open = OpenPokenavMenuNotInitial,
+        .open = OpenPokegearMenuNotInitial,
         .createLoopTask = CreateMenuHandlerLoopedTask,
         .isLoopTaskActive = IsMenuHandlerLoopedTaskActive,
         .free1 = FreeMenuHandlerSubstruct1,
         .free2 = FreeMenuHandlerSubstruct2,
     },
-    [POKENAV_MAIN_MENU_CURSOR_ON_MATCH_CALL - POKENAV_MENU_IDS_START] =
+    [POKEGEAR_MAIN_MENU_CURSOR_ON_MATCH_CALL - POKEGEAR_MENU_IDS_START] =
     {
-        .init = PokenavCallback_Init_MainMenuCursorOnMatchCall,
+        .init = PokegearCallback_Init_MainMenuCursorOnMatchCall,
         .callback = GetMenuHandlerCallback,
-        .open = OpenPokenavMenuNotInitial,
+        .open = OpenPokegearMenuNotInitial,
         .createLoopTask = CreateMenuHandlerLoopedTask,
         .isLoopTaskActive = IsMenuHandlerLoopedTaskActive,
         .free1 = FreeMenuHandlerSubstruct1,
         .free2 = FreeMenuHandlerSubstruct2,
     },
-    [POKENAV_MAIN_MENU_CURSOR_ON_RIBBONS - POKENAV_MENU_IDS_START] =
+    [POKEGEAR_MAIN_MENU_CURSOR_ON_RIBBONS - POKEGEAR_MENU_IDS_START] =
     {
-        .init = PokenavCallback_Init_MainMenuCursorOnRibbons,
+        .init = PokegearCallback_Init_MainMenuCursorOnRibbons,
         .callback = GetMenuHandlerCallback,
-        .open = OpenPokenavMenuNotInitial,
+        .open = OpenPokegearMenuNotInitial,
         .createLoopTask = CreateMenuHandlerLoopedTask,
         .isLoopTaskActive = IsMenuHandlerLoopedTaskActive,
         .free1 = FreeMenuHandlerSubstruct1,
         .free2 = FreeMenuHandlerSubstruct2,
     },
-    [POKENAV_REGION_MAP - POKENAV_MENU_IDS_START] =
+    [POKEGEAR_REGION_MAP - POKEGEAR_MENU_IDS_START] =
     {
-        .init = PokenavCallback_Init_RegionMap,
+        .init = PokegearCallback_Init_RegionMap,
         .callback = GetRegionMapCallback,
-        .open = OpenPokenavRegionMap,
+        .open = OpenPokegearRegionMap,
         .createLoopTask = CreateRegionMapLoopedTask,
         .isLoopTaskActive = IsRegionMapLoopedTaskActive,
         .free1 = FreeRegionMapSubstruct1,
         .free2 = FreeRegionMapSubstruct2,
     },
-    [POKENAV_CONDITION_GRAPH_PARTY - POKENAV_MENU_IDS_START] =
+    [POKEGEAR_CONDITION_GRAPH_PARTY - POKEGEAR_MENU_IDS_START] =
     {
-        .init = PokenavCallback_Init_ConditionGraph_Party,
+        .init = PokegearCallback_Init_ConditionGraph_Party,
         .callback = GetConditionGraphMenuCallback,
         .open = OpenConditionGraphMenu,
         .createLoopTask = CreateConditionGraphMenuLoopedTask,
@@ -131,9 +131,9 @@ const struct PokenavCallbacks PokenavMenuCallbacks[15] =
         .free1 = FreeConditionGraphMenuSubstruct1,
         .free2 = FreeConditionGraphMenuSubstruct2,
     },
-    [POKENAV_CONDITION_SEARCH_RESULTS - POKENAV_MENU_IDS_START] =
+    [POKEGEAR_CONDITION_SEARCH_RESULTS - POKEGEAR_MENU_IDS_START] =
     {
-        .init = PokenavCallback_Init_ConditionSearch,
+        .init = PokegearCallback_Init_ConditionSearch,
         .callback = GetConditionSearchResultsCallback,
         .open = OpenConditionSearchResults,
         .createLoopTask = CreateSearchResultsLoopedTask,
@@ -141,9 +141,9 @@ const struct PokenavCallbacks PokenavMenuCallbacks[15] =
         .free1 = FreeSearchResultSubstruct1,
         .free2 = FreeSearchResultSubstruct2,
     },
-    [POKENAV_CONDITION_GRAPH_SEARCH - POKENAV_MENU_IDS_START] =
+    [POKEGEAR_CONDITION_GRAPH_SEARCH - POKEGEAR_MENU_IDS_START] =
     {
-        .init = PokenavCallback_Init_ConditionGraph_Search,
+        .init = PokegearCallback_Init_ConditionGraph_Search,
         .callback = GetConditionGraphMenuCallback,
         .open = OpenConditionGraphMenu,
         .createLoopTask = CreateConditionGraphMenuLoopedTask,
@@ -151,9 +151,9 @@ const struct PokenavCallbacks PokenavMenuCallbacks[15] =
         .free1 = FreeConditionGraphMenuSubstruct1,
         .free2 = FreeConditionGraphMenuSubstruct2,
     },
-    [POKENAV_RETURN_CONDITION_SEARCH - POKENAV_MENU_IDS_START] =
+    [POKEGEAR_RETURN_CONDITION_SEARCH - POKEGEAR_MENU_IDS_START] =
     {
-        .init = PokenavCallback_Init_ReturnToMonSearchList,
+        .init = PokegearCallback_Init_ReturnToMonSearchList,
         .callback = GetConditionSearchResultsCallback,
         .open = OpenConditionSearchListFromGraph,
         .createLoopTask = CreateSearchResultsLoopedTask,
@@ -161,9 +161,9 @@ const struct PokenavCallbacks PokenavMenuCallbacks[15] =
         .free1 = FreeSearchResultSubstruct1,
         .free2 = FreeSearchResultSubstruct2,
     },
-    [POKENAV_MATCH_CALL - POKENAV_MENU_IDS_START] =
+    [POKEGEAR_MATCH_CALL - POKEGEAR_MENU_IDS_START] =
     {
-        .init = PokenavCallback_Init_MatchCall,
+        .init = PokegearCallback_Init_MatchCall,
         .callback = GetMatchCallCallback,
         .open = OpenMatchCall,
         .createLoopTask = CreateMatchCallLoopedTask,
@@ -171,9 +171,9 @@ const struct PokenavCallbacks PokenavMenuCallbacks[15] =
         .free1 = FreeMatchCallSubstruct1,
         .free2 = FreeMatchCallSubstruct2,
     },
-    [POKENAV_RIBBONS_MON_LIST - POKENAV_MENU_IDS_START] =
+    [POKEGEAR_RIBBONS_MON_LIST - POKEGEAR_MENU_IDS_START] =
     {
-        .init = PokenavCallback_Init_MonRibbonList,
+        .init = PokegearCallback_Init_MonRibbonList,
         .callback = GetRibbonsMonListCallback,
         .open = OpenRibbonsMonList,
         .createLoopTask = CreateRibbonsMonListLoopedTask,
@@ -181,9 +181,9 @@ const struct PokenavCallbacks PokenavMenuCallbacks[15] =
         .free1 = FreeRibbonsMonList,
         .free2 = FreeRibbonsMonMenu,
     },
-    [POKENAV_RIBBONS_SUMMARY_SCREEN - POKENAV_MENU_IDS_START] =
+    [POKEGEAR_RIBBONS_SUMMARY_SCREEN - POKEGEAR_MENU_IDS_START] =
     {
-        .init = PokenavCallback_Init_RibbonsSummaryMenu,
+        .init = PokegearCallback_Init_RibbonsSummaryMenu,
         .callback = GetRibbonsSummaryMenuCallback,
         .open = OpenRibbonsSummaryMenu,
         .createLoopTask = CreateRibbonsSummaryLoopedTask,
@@ -191,9 +191,9 @@ const struct PokenavCallbacks PokenavMenuCallbacks[15] =
         .free1 = FreeRibbonsSummaryScreen1,
         .free2 = FreeRibbonsSummaryScreen2,
     },
-    [POKENAV_RIBBONS_RETURN_TO_MON_LIST - POKENAV_MENU_IDS_START] =
+    [POKEGEAR_RIBBONS_RETURN_TO_MON_LIST - POKEGEAR_MENU_IDS_START] =
     {
-        .init = PokenavCallback_Init_RibbonsMonListFromSummary,
+        .init = PokegearCallback_Init_RibbonsMonListFromSummary,
         .callback = GetRibbonsMonListCallback,
         .open = OpenRibbonsMonListFromRibbonsSummary,
         .createLoopTask = CreateRibbonsMonListLoopedTask,
@@ -204,7 +204,7 @@ const struct PokenavCallbacks PokenavMenuCallbacks[15] =
 };
 
 EWRAM_DATA u8 gNextLoopedTaskId = 0;
-EWRAM_DATA struct PokenavResources *gPokenavResources = NULL;
+EWRAM_DATA struct PokegearResources *gPokegearResources = NULL;
 
 // code
 u32 CreateLoopedTask(LoopedTask loopedTask, u32 priority)
@@ -312,74 +312,74 @@ static void Task_RunLoopedTask_LinkMode(u8 taskId)
     }
 }
 
-void CB2_InitPokeNav(void)
+void CB2_InitPokeGear(void)
 {
-    gPokenavResources = Alloc(sizeof(*gPokenavResources));
-    if (gPokenavResources == NULL)
+    gPokegearResources = Alloc(sizeof(*gPokegearResources));
+    if (gPokegearResources == NULL)
     {
         SetMainCallback2(CB2_ReturnToFieldWithOpenMenu);
     }
     else
     {
-        InitPokenavResources(gPokenavResources);
+        InitPokegearResources(gPokegearResources);
         ResetTasks();
         SetVBlankCallback(NULL);
-        CreateTask(Task_Pokenav, 0);
-        SetMainCallback2(CB2_Pokenav);
-        SetVBlankCallback(VBlankCB_Pokenav);
+        CreateTask(Task_Pokegear, 0);
+        SetMainCallback2(CB2_Pokegear);
+        SetVBlankCallback(VBlankCB_Pokegear);
     }
 }
 
-void OpenPokenavForTutorial(void)
+void OpenPokegearForTutorial(void)
 {
-    SetMainCallback2(CB2_InitPokenavForTutorial);
+    SetMainCallback2(CB2_InitPokegearForTutorial);
     FadeScreen(FADE_TO_BLACK, 0);
 }
 
-static void CB2_InitPokenavForTutorial(void)
+static void CB2_InitPokegearForTutorial(void)
 {
     UpdatePaletteFade();
     if (gPaletteFade.active)
         return;
 
-    gPokenavResources = Alloc(sizeof(*gPokenavResources));
-    if (gPokenavResources == NULL)
+    gPokegearResources = Alloc(sizeof(*gPokegearResources));
+    if (gPokegearResources == NULL)
     {
         SetMainCallback2(CB2_ReturnToFieldContinueScriptPlayMapMusic);
     }
     else
     {
-        InitPokenavResources(gPokenavResources);
-        gPokenavResources->mode = POKENAV_MODE_FORCE_CALL_READY;
+        InitPokegearResources(gPokegearResources);
+        gPokegearResources->mode = POKEGEAR_MODE_FORCE_CALL_READY;
         ResetTasks();
         ResetSpriteData();
         FreeAllSpritePalettes();
         SetVBlankCallback(NULL);
-        CreateTask(Task_Pokenav, 0);
-        SetMainCallback2(CB2_Pokenav);
-        SetVBlankCallback(VBlankCB_Pokenav);
+        CreateTask(Task_Pokegear, 0);
+        SetMainCallback2(CB2_Pokegear);
+        SetVBlankCallback(VBlankCB_Pokegear);
     }
 }
 
-static void FreePokenavResources(void)
+static void FreePokegearResources(void)
 {
     int i;
 
-    for (i = 0; i < POKENAV_SUBSTRUCT_COUNT; i++)
-        FreePokenavSubstruct(i);
+    for (i = 0; i < POKEGEAR_SUBSTRUCT_COUNT; i++)
+        FreePokegearSubstruct(i);
 
-    FREE_AND_SET_NULL(gPokenavResources);
+    FREE_AND_SET_NULL(gPokegearResources);
     InitKeys();
 }
 
-static void InitPokenavResources(struct PokenavResources *resources)
+static void InitPokegearResources(struct PokegearResources *resources)
 {
     int i;
 
-    for (i = 0; i < POKENAV_SUBSTRUCT_COUNT; i++)
+    for (i = 0; i < POKEGEAR_SUBSTRUCT_COUNT; i++)
         resources->substructPtrs[i] = NULL;
 
-    resources->mode = POKENAV_MODE_NORMAL;
+    resources->mode = POKEGEAR_MODE_NORMAL;
     resources->currentMenuIndex = 0;
     resources->hasAnyRibbons = AnyMonHasRibbon();
     resources->currentMenuCb1 = NULL;
@@ -414,7 +414,7 @@ static bool32 AnyMonHasRibbon(void)
     return FALSE;
 }
 
-static void CB2_Pokenav(void)
+static void CB2_Pokegear(void)
 {
     RunTasks();
     AnimateSprites();
@@ -422,7 +422,7 @@ static void CB2_Pokenav(void)
     UpdatePaletteFade();
 }
 
-static void VBlankCB_Pokenav(void)
+static void VBlankCB_Pokegear(void)
 {
     TransferPlttBuffer();
     LoadOam();
@@ -431,7 +431,7 @@ static void VBlankCB_Pokenav(void)
 
 #define tState data[0]
 
-static void Task_Pokenav(u8 taskId)
+static void Task_Pokegear(u8 taskId)
 {
     u32 menuId;
     s16 *data = gTasks[taskId].data;
@@ -439,14 +439,14 @@ static void Task_Pokenav(u8 taskId)
     switch (tState)
     {
     case 0:
-        InitPokenavMainMenu();
+        InitPokegearMainMenu();
         tState = 1;
         break;
     case 1:
-        // Wait for LoopedTask_InitPokenavMenu to finish
-        if (PokenavMainMenuLoopedTaskIsActive())
+        // Wait for LoopedTask_InitPokegearMenu to finish
+        if (PokegearMainMenuLoopedTaskIsActive())
             break;
-        SetActivePokenavMenu(POKENAV_MAIN_MENU);
+        SetActivePokegearMenu(POKEGEAR_MAIN_MENU);
         tState = 4;
         break;
     case 2:
@@ -455,22 +455,22 @@ static void Task_Pokenav(u8 taskId)
         tState = 3;
     case 3:
         menuId = GetCurrentMenuCB();
-        if (menuId == POKENAV_MENU_FUNC_EXIT)
+        if (menuId == POKEGEAR_MENU_FUNC_EXIT)
         {
-            ShutdownPokenav();
+            ShutdownPokegear();
             tState = 5;
         }
-        else if (menuId >= POKENAV_MENU_IDS_START)
+        else if (menuId >= POKEGEAR_MENU_IDS_START)
         {
-            PokenavMenuCallbacks[gPokenavResources->currentMenuIndex].free2();
-            PokenavMenuCallbacks[gPokenavResources->currentMenuIndex].free1();
-            if (SetActivePokenavMenu(menuId))
+            PokegearMenuCallbacks[gPokegearResources->currentMenuIndex].free2();
+            PokegearMenuCallbacks[gPokegearResources->currentMenuIndex].free1();
+            if (SetActivePokegearMenu(menuId))
             {
                 tState = 4;
             }
             else
             {
-                ShutdownPokenav();
+                ShutdownPokegear();
                 tState = 5;
             }
         }
@@ -486,12 +486,12 @@ static void Task_Pokenav(u8 taskId)
             tState = 3;
         break;
     case 5:
-        if (!WaitForPokenavShutdownFade())
+        if (!WaitForPokegearShutdownFade())
         {
-            bool32 calledFromScript = (gPokenavResources->mode != POKENAV_MODE_NORMAL);
+            bool32 calledFromScript = (gPokegearResources->mode != POKEGEAR_MODE_NORMAL);
 
             FreeMenuHandlerSubstruct1();
-            FreePokenavResources();
+            FreePokegearResources();
             if (calledFromScript)
                 SetMainCallback2(CB2_ReturnToFieldContinueScriptPlayMapMusic);
             else
@@ -503,19 +503,19 @@ static void Task_Pokenav(u8 taskId)
 
 #undef tState
 
-static bool32 SetActivePokenavMenu(u32 menuId)
+static bool32 SetActivePokegearMenu(u32 menuId)
 {
-    u32 index = menuId - POKENAV_MENU_IDS_START;
+    u32 index = menuId - POKEGEAR_MENU_IDS_START;
 
     InitKeys_();
-    if (!PokenavMenuCallbacks[index].init())
+    if (!PokegearMenuCallbacks[index].init())
         return FALSE;
-    if (!PokenavMenuCallbacks[index].open())
+    if (!PokegearMenuCallbacks[index].open())
         return FALSE;
 
-    SetActiveMenuLoopTasks(PokenavMenuCallbacks[index].createLoopTask, PokenavMenuCallbacks[index].isLoopTaskActive);
-    gPokenavResources->currentMenuCb1 = PokenavMenuCallbacks[index].callback;
-    gPokenavResources->currentMenuIndex = index;
+    SetActiveMenuLoopTasks(PokegearMenuCallbacks[index].createLoopTask, PokegearMenuCallbacks[index].isLoopTaskActive);
+    gPokegearResources->currentMenuCb1 = PokegearMenuCallbacks[index].callback;
+    gPokegearResources->currentMenuIndex = index;
     return TRUE;
 }
 
@@ -526,7 +526,7 @@ static u32 IsActiveMenuLoopTaskActive_(void)
 
 static u32 GetCurrentMenuCB(void)
 {
-    return gPokenavResources->currentMenuCb1();
+    return gPokegearResources->currentMenuCb1();
 }
 
 static void InitKeys_(void)
@@ -539,52 +539,52 @@ void SetVBlankCallback_(IntrCallback callback)
     SetVBlankCallback(callback);
 }
 
-void SetPokenavVBlankCallback(void)
+void SetPokegearVBlankCallback(void)
 {
-    SetVBlankCallback(VBlankCB_Pokenav);
+    SetVBlankCallback(VBlankCB_Pokegear);
 }
 
 void *AllocSubstruct(u32 index, u32 size)
 {
-    gPokenavResources->substructPtrs[index] = Alloc(size);
-    return gPokenavResources->substructPtrs[index];
+    gPokegearResources->substructPtrs[index] = Alloc(size);
+    return gPokegearResources->substructPtrs[index];
 }
 
 void *GetSubstructPtr(u32 index)
 {
-    return gPokenavResources->substructPtrs[index];
+    return gPokegearResources->substructPtrs[index];
 }
 
-void FreePokenavSubstruct(u32 index)
+void FreePokegearSubstruct(u32 index)
 {
-    TRY_FREE_AND_SET_NULL(gPokenavResources->substructPtrs[index]);
+    TRY_FREE_AND_SET_NULL(gPokegearResources->substructPtrs[index]);
 }
 
-u32 GetPokenavMode(void)
+u32 GetPokegearMode(void)
 {
-    return gPokenavResources->mode;
+    return gPokegearResources->mode;
 }
 
-void SetPokenavMode(u16 mode)
+void SetPokegearMode(u16 mode)
 {
-    gPokenavResources->mode = mode;
+    gPokegearResources->mode = mode;
 }
 
 void SetSelectedConditionSearch(u32 cursorPos)
 {
     u32 searchId = cursorPos;
 
-    if (searchId > POKENAV_MENUITEM_CONDITION_SEARCH_TOUGH - POKENAV_MENUITEM_CONDITION_SEARCH_COOL)
+    if (searchId > POKEGEAR_MENUITEM_CONDITION_SEARCH_TOUGH - POKEGEAR_MENUITEM_CONDITION_SEARCH_COOL)
         searchId = 0;
-    gPokenavResources->conditionSearchId = searchId;
+    gPokegearResources->conditionSearchId = searchId;
 }
 
 u32 GetSelectedConditionSearch(void)
 {
-    return gPokenavResources->conditionSearchId;
+    return gPokegearResources->conditionSearchId;
 }
 
 bool32 CanViewRibbonsMenu(void)
 {
-    return gPokenavResources->hasAnyRibbons;
+    return gPokegearResources->hasAnyRibbons;
 }

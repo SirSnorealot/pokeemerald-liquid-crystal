@@ -2,7 +2,7 @@
 #include "battle_tent.h"
 #include "overworld.h"
 #include "event_data.h"
-#include "region_map.h"
+#include "region_map_lc.h"
 #include "battle.h"
 #include "battle_setup.h"
 #include "battle_tower.h"

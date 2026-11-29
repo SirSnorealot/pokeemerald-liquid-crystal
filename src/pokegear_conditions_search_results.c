@@ -24,9 +24,9 @@ enum
 
 static const u8 gText_NumberIndex[] = _("No. {DYNAMIC 0}");
 
-struct Pokenav_SearchResults
+struct Pokegear_SearchResults
 {
-    u32 (*callback)(struct Pokenav_SearchResults *);
+    u32 (*callback)(struct Pokegear_SearchResults *);
     u32 loopedTaskId;
     u8 fill1[4];
     s32 boxId;
@@ -34,10 +34,10 @@ struct Pokenav_SearchResults
     u32 conditionDataId;
     bool32 returnFromGraph;
     bool32 saveResultsList;
-    struct PokenavMonList *monList;
+    struct PokegearMonList *monList;
 };
 
-struct Pokenav_SearchResultsGfx
+struct Pokegear_SearchResultsGfx
 {
     bool32 (*callback)(void);
     u32 loopedTaskId;
@@ -46,10 +46,10 @@ struct Pokenav_SearchResultsGfx
     u8 buff[BG_SCREEN_SIZE];
 }; // size: 0x810
 
-static u32 HandleConditionSearchInput_WaitSetup(struct Pokenav_SearchResults *);
-static u32 HandleConditionSearchInput(struct Pokenav_SearchResults *);
-static u32 OpenConditionGraphFromSearchList(struct Pokenav_SearchResults *);
-static u32 ReturnToConditionSearchList(struct Pokenav_SearchResults *);
+static u32 HandleConditionSearchInput_WaitSetup(struct Pokegear_SearchResults *);
+static u32 HandleConditionSearchInput(struct Pokegear_SearchResults *);
+static u32 OpenConditionGraphFromSearchList(struct Pokegear_SearchResults *);
+static u32 ReturnToConditionSearchList(struct Pokegear_SearchResults *);
 static u32 GetConditionSearchLoopedTask(s32);
 static u32 BuildPartyMonSearchResults(s32);
 static u32 InitBoxMonSearchResults(s32);
@@ -61,13 +61,13 @@ static u32 LoopedTask_MoveSearchListPageUp(s32);
 static u32 LoopedTask_MoveSearchListPageDown(s32);
 static u32 LoopedTask_ExitConditionSearchMenu(s32);
 static u32 LoopedTask_SelectSearchResult(s32);
-static void InsertMonListItem(struct Pokenav_SearchResults *, struct PokenavMonListItem *);
+static void InsertMonListItem(struct Pokegear_SearchResults *, struct PokegearMonListItem *);
 static bool32 GetSearchResultCurrentLoopedTaskActive(void);
 static u32 LoopedTask_OpenConditionSearchResults(s32);
-static void AddSearchResultListMenuWindow(struct Pokenav_SearchResultsGfx *);
-static void PrintSearchResultListMenuItems(struct Pokenav_SearchResultsGfx *);
+static void AddSearchResultListMenuWindow(struct Pokegear_SearchResultsGfx *);
+static void PrintSearchResultListMenuItems(struct Pokegear_SearchResultsGfx *);
 static void CreateSearchResultsList(void);
-static void BufferSearchMonListItem(struct PokenavMonListItem *, u8 *);
+static void BufferSearchMonListItem(struct PokegearMonListItem *, u8 *);
 
 static const u32 sSearchMonDataIds[] = {MON_DATA_COOL, MON_DATA_BEAUTY, MON_DATA_CUTE, MON_DATA_SMART, MON_DATA_TOUGH};
 
@@ -79,10 +79,10 @@ static const LoopedTask sConditionSearchLoopedTaskFuncs[] =
     ConvertConditionsToListRanks
 };
 
-static const u16 sConditionSearchResultFramePal[] = INCGFX_U16("graphics/pokenav/condition/search_results.png", ".gbapal");
-static const u32 sConditionSearchResultTiles[] = INCGFX_U32("graphics/pokenav/condition/search_results.png", ".4bpp.smol");
-static const u32 sConditionSearchResultTilemap[] = INCGFX_U32("graphics/pokenav/condition/search_results.bin", ".smolTM");
-static const u16 sListBg_Pal[] = INCGFX_U16("graphics/pokenav/condition/search_results_list.pal", ".gbapal");
+static const u16 sConditionSearchResultFramePal[] = INCGFX_U16("graphics/pokegear/condition/search_results.png", ".gbapal");
+static const u32 sConditionSearchResultTiles[] = INCGFX_U32("graphics/pokegear/condition/search_results.png", ".4bpp.smol");
+static const u32 sConditionSearchResultTilemap[] = INCGFX_U32("graphics/pokegear/condition/search_results.bin", ".smolTM");
+static const u16 sListBg_Pal[] = INCGFX_U16("graphics/pokegear/condition/search_results_list.pal", ".gbapal");
 
 static const struct BgTemplate sConditionSearchResultBgTemplates[] =
 {
@@ -131,13 +131,13 @@ static const u8 sText_MaleSymbol[] = _("{TEXT_COLORS LIGHT_RED GREEN WHITE}{BACK
 static const u8 sText_FemaleSymbol[] = _("{TEXT_COLORS LIGHT_GREEN BLUE WHITE}{BACKGROUND WHITE}♀{TEXT_COLORS DARK_GRAY LIGHT_GRAY WHITE}{BACKGROUND WHITE}");
 static const u8 sText_NoGenderSymbol[] = _("{UNK_SPACER}");
 
-bool32 PokenavCallback_Init_ConditionSearch(void)
+bool32 PokegearCallback_Init_ConditionSearch(void)
 {
-    struct Pokenav_SearchResults *menu = AllocSubstruct(POKENAV_SUBSTRUCT_CONDITION_SEARCH_RESULTS, sizeof(struct Pokenav_SearchResults));
+    struct Pokegear_SearchResults *menu = AllocSubstruct(POKEGEAR_SUBSTRUCT_CONDITION_SEARCH_RESULTS, sizeof(struct Pokegear_SearchResults));
     if (menu == NULL)
         return FALSE;
 
-    menu->monList = AllocSubstruct(POKENAV_SUBSTRUCT_MON_LIST, sizeof(struct PokenavMonList));
+    menu->monList = AllocSubstruct(POKEGEAR_SUBSTRUCT_MON_LIST, sizeof(struct PokegearMonList));
     if (menu->monList == NULL)
         return FALSE;
 
@@ -149,13 +149,13 @@ bool32 PokenavCallback_Init_ConditionSearch(void)
 }
 
 // return to search results from condition graph
-bool32 PokenavCallback_Init_ReturnToMonSearchList(void)
+bool32 PokegearCallback_Init_ReturnToMonSearchList(void)
 {
-    struct Pokenav_SearchResults *menu = AllocSubstruct(POKENAV_SUBSTRUCT_CONDITION_SEARCH_RESULTS, sizeof(struct Pokenav_SearchResults));
+    struct Pokegear_SearchResults *menu = AllocSubstruct(POKEGEAR_SUBSTRUCT_CONDITION_SEARCH_RESULTS, sizeof(struct Pokegear_SearchResults));
     if (menu == NULL)
         return FALSE;
 
-    menu->monList = GetSubstructPtr(POKENAV_SUBSTRUCT_MON_LIST);
+    menu->monList = GetSubstructPtr(POKEGEAR_SUBSTRUCT_MON_LIST);
     menu->callback = HandleConditionSearchInput;
     menu->returnFromGraph = TRUE;
     menu->conditionDataId = sSearchMonDataIds[GetSelectedConditionSearch()];
@@ -164,26 +164,26 @@ bool32 PokenavCallback_Init_ReturnToMonSearchList(void)
 
 u32 GetConditionSearchResultsCallback(void)
 {
-    struct Pokenav_SearchResults *menu = GetSubstructPtr(POKENAV_SUBSTRUCT_CONDITION_SEARCH_RESULTS);
+    struct Pokegear_SearchResults *menu = GetSubstructPtr(POKEGEAR_SUBSTRUCT_CONDITION_SEARCH_RESULTS);
     return menu->callback(menu);
 }
 
 void FreeSearchResultSubstruct1(void)
 {
-    struct Pokenav_SearchResults *menu = GetSubstructPtr(POKENAV_SUBSTRUCT_CONDITION_SEARCH_RESULTS);
+    struct Pokegear_SearchResults *menu = GetSubstructPtr(POKEGEAR_SUBSTRUCT_CONDITION_SEARCH_RESULTS);
     if (!menu->saveResultsList)
-        FreePokenavSubstruct(POKENAV_SUBSTRUCT_MON_LIST);
-    FreePokenavSubstruct(POKENAV_SUBSTRUCT_CONDITION_SEARCH_RESULTS);
+        FreePokegearSubstruct(POKEGEAR_SUBSTRUCT_MON_LIST);
+    FreePokegearSubstruct(POKEGEAR_SUBSTRUCT_CONDITION_SEARCH_RESULTS);
 }
 
-static bool32 HandleConditionSearchInput_WaitSetup(struct Pokenav_SearchResults *menu)
+static bool32 HandleConditionSearchInput_WaitSetup(struct Pokegear_SearchResults *menu)
 {
     if (!IsLoopedTaskActive(menu->loopedTaskId))
         menu->callback = HandleConditionSearchInput;
     return FALSE;
 }
 
-static u32 HandleConditionSearchInput(struct Pokenav_SearchResults *menu)
+static u32 HandleConditionSearchInput(struct Pokegear_SearchResults *menu)
 {
     if (JOY_REPEAT(DPAD_UP))
     {
@@ -211,7 +211,7 @@ static u32 HandleConditionSearchInput(struct Pokenav_SearchResults *menu)
     else if (JOY_NEW(A_BUTTON))
     {
         // Entering graph menu
-        menu->monList->currIndex = PokenavList_GetSelectedIndex();
+        menu->monList->currIndex = PokegearList_GetSelectedIndex();
         menu->saveResultsList = TRUE;
         menu->callback = OpenConditionGraphFromSearchList;
         return CONDITION_SEARCH_FUNC_SELECT_MON;
@@ -222,45 +222,45 @@ static u32 HandleConditionSearchInput(struct Pokenav_SearchResults *menu)
     }
 }
 
-static u32 ReturnToConditionSearchList(struct Pokenav_SearchResults *menu)
+static u32 ReturnToConditionSearchList(struct Pokegear_SearchResults *menu)
 {
-    return POKENAV_CONDITION_SEARCH_MENU;
+    return POKEGEAR_CONDITION_SEARCH_MENU;
 }
 
-static u32 OpenConditionGraphFromSearchList(struct Pokenav_SearchResults *menu)
+static u32 OpenConditionGraphFromSearchList(struct Pokegear_SearchResults *menu)
 {
-    return POKENAV_CONDITION_GRAPH_SEARCH;
+    return POKEGEAR_CONDITION_GRAPH_SEARCH;
 }
 
 static u32 GetReturningFromGraph(void)
 {
-    struct Pokenav_SearchResults *menu = GetSubstructPtr(POKENAV_SUBSTRUCT_CONDITION_SEARCH_RESULTS);
+    struct Pokegear_SearchResults *menu = GetSubstructPtr(POKEGEAR_SUBSTRUCT_CONDITION_SEARCH_RESULTS);
     return menu->returnFromGraph;
 }
 
-static struct PokenavMonListItem * GetSearchResultsMonDataList(void)
+static struct PokegearMonListItem * GetSearchResultsMonDataList(void)
 {
-    struct Pokenav_SearchResults *menu = GetSubstructPtr(POKENAV_SUBSTRUCT_CONDITION_SEARCH_RESULTS);
+    struct Pokegear_SearchResults *menu = GetSubstructPtr(POKEGEAR_SUBSTRUCT_CONDITION_SEARCH_RESULTS);
     return menu->monList->monData;
 }
 
 static u16 GetSearchResultsMonListCount(void)
 {
-    struct Pokenav_SearchResults *menu = GetSubstructPtr(POKENAV_SUBSTRUCT_CONDITION_SEARCH_RESULTS);
+    struct Pokegear_SearchResults *menu = GetSubstructPtr(POKEGEAR_SUBSTRUCT_CONDITION_SEARCH_RESULTS);
     return menu->monList->listCount;
 }
 
 // data below has been set by ConvertConditionsToListRanks
 static s32 GetSearchResultsSelectedMonRank(void)
 {
-    struct Pokenav_SearchResults *menu = GetSubstructPtr(POKENAV_SUBSTRUCT_CONDITION_SEARCH_RESULTS);
-    s32 i = PokenavList_GetSelectedIndex();
+    struct Pokegear_SearchResults *menu = GetSubstructPtr(POKEGEAR_SUBSTRUCT_CONDITION_SEARCH_RESULTS);
+    s32 i = PokegearList_GetSelectedIndex();
     return menu->monList->monData[i].data;
 }
 
 static u16 GetSearchResultsCurrentListIndex(void)
 {
-    struct Pokenav_SearchResults *menu = GetSubstructPtr(POKENAV_SUBSTRUCT_CONDITION_SEARCH_RESULTS);
+    struct Pokegear_SearchResults *menu = GetSubstructPtr(POKEGEAR_SUBSTRUCT_CONDITION_SEARCH_RESULTS);
     return menu->monList->currIndex;
 }
 
@@ -272,8 +272,8 @@ static u32 GetConditionSearchLoopedTask(s32 state)
 static u32 BuildPartyMonSearchResults(s32 state)
 {
     s32 i;
-    struct PokenavMonListItem item;
-    struct Pokenav_SearchResults *menu = GetSubstructPtr(POKENAV_SUBSTRUCT_CONDITION_SEARCH_RESULTS);
+    struct PokegearMonListItem item;
+    struct Pokegear_SearchResults *menu = GetSubstructPtr(POKEGEAR_SUBSTRUCT_CONDITION_SEARCH_RESULTS);
 
     menu->monList->listCount = 0;
     menu->monList->currIndex = 0;
@@ -296,7 +296,7 @@ static u32 BuildPartyMonSearchResults(s32 state)
 
 static u32 InitBoxMonSearchResults(s32 state)
 {
-    struct Pokenav_SearchResults *menu = GetSubstructPtr(POKENAV_SUBSTRUCT_CONDITION_SEARCH_RESULTS);
+    struct Pokegear_SearchResults *menu = GetSubstructPtr(POKEGEAR_SUBSTRUCT_CONDITION_SEARCH_RESULTS);
     menu->monId = 0;
     menu->boxId = 0;
     return LT_INC_AND_CONTINUE;
@@ -304,11 +304,11 @@ static u32 InitBoxMonSearchResults(s32 state)
 
 static u32 BuildBoxMonSearchResults(s32 state)
 {
-    struct Pokenav_SearchResults *menu = GetSubstructPtr(POKENAV_SUBSTRUCT_CONDITION_SEARCH_RESULTS);
+    struct Pokegear_SearchResults *menu = GetSubstructPtr(POKEGEAR_SUBSTRUCT_CONDITION_SEARCH_RESULTS);
     s32 boxId = menu->boxId;
     s32 monId = menu->monId;
     s32 boxCount = 0;
-    struct PokenavMonListItem item;
+    struct PokegearMonListItem item;
 
     while (boxId < TOTAL_BOXES_COUNT)
     {
@@ -342,7 +342,7 @@ static u32 BuildBoxMonSearchResults(s32 state)
 // The condition value in data is then overwritten with their ranking.
 static u32 ConvertConditionsToListRanks(s32 state)
 {
-    struct Pokenav_SearchResults *menu = GetSubstructPtr(POKENAV_SUBSTRUCT_CONDITION_SEARCH_RESULTS);
+    struct Pokegear_SearchResults *menu = GetSubstructPtr(POKEGEAR_SUBSTRUCT_CONDITION_SEARCH_RESULTS);
     s32 listCount = menu->monList->listCount;
     s32 prevCondition = menu->monList->monData[0].data;
     s32 i;
@@ -364,7 +364,7 @@ static u32 ConvertConditionsToListRanks(s32 state)
     return LT_FINISH;
 }
 
-static void InsertMonListItem(struct Pokenav_SearchResults *menu, struct PokenavMonListItem *item)
+static void InsertMonListItem(struct Pokegear_SearchResults *menu, struct PokegearMonListItem *item)
 {
     u32 left = 0;
     u32 right = menu->monList->listCount;
@@ -386,7 +386,7 @@ static void InsertMonListItem(struct Pokenav_SearchResults *menu, struct Pokenav
 
 bool32 OpenConditionSearchResults(void)
 {
-    struct Pokenav_SearchResultsGfx *gfx = AllocSubstruct(POKENAV_SUBSTRUCT_CONDITION_SEARCH_RESULTS_GFX, sizeof(struct Pokenav_SearchResultsGfx));
+    struct Pokegear_SearchResultsGfx *gfx = AllocSubstruct(POKEGEAR_SUBSTRUCT_CONDITION_SEARCH_RESULTS_GFX, sizeof(struct Pokegear_SearchResultsGfx));
     if (gfx == NULL)
         return FALSE;
     gfx->loopedTaskId = CreateLoopedTask(LoopedTask_OpenConditionSearchResults, 1);
@@ -397,7 +397,7 @@ bool32 OpenConditionSearchResults(void)
 
 bool32 OpenConditionSearchListFromGraph(void)
 {
-    struct Pokenav_SearchResultsGfx *gfx = AllocSubstruct(POKENAV_SUBSTRUCT_CONDITION_SEARCH_RESULTS_GFX, sizeof(struct Pokenav_SearchResultsGfx));
+    struct Pokegear_SearchResultsGfx *gfx = AllocSubstruct(POKEGEAR_SUBSTRUCT_CONDITION_SEARCH_RESULTS_GFX, sizeof(struct Pokegear_SearchResultsGfx));
     if (gfx == NULL)
         return FALSE;
     gfx->loopedTaskId = CreateLoopedTask(LoopedTask_OpenConditionSearchResults, 1);
@@ -408,34 +408,34 @@ bool32 OpenConditionSearchListFromGraph(void)
 
 void CreateSearchResultsLoopedTask(s32 idx)
 {
-    struct Pokenav_SearchResultsGfx *gfx = GetSubstructPtr(POKENAV_SUBSTRUCT_CONDITION_SEARCH_RESULTS_GFX);
+    struct Pokegear_SearchResultsGfx *gfx = GetSubstructPtr(POKEGEAR_SUBSTRUCT_CONDITION_SEARCH_RESULTS_GFX);
     gfx->loopedTaskId = CreateLoopedTask(sSearchResultLoopTaskFuncs[idx], 1);
     gfx->callback = GetSearchResultCurrentLoopedTaskActive;
 }
 
 bool32 IsSearchResultLoopedTaskActive(void)
 {
-    struct Pokenav_SearchResultsGfx *gfx = GetSubstructPtr(POKENAV_SUBSTRUCT_CONDITION_SEARCH_RESULTS_GFX);
+    struct Pokegear_SearchResultsGfx *gfx = GetSubstructPtr(POKEGEAR_SUBSTRUCT_CONDITION_SEARCH_RESULTS_GFX);
     return gfx->callback();
 }
 
 bool32 GetSearchResultCurrentLoopedTaskActive(void)
 {
-    struct Pokenav_SearchResultsGfx *gfx = GetSubstructPtr(POKENAV_SUBSTRUCT_CONDITION_SEARCH_RESULTS_GFX);
+    struct Pokegear_SearchResultsGfx *gfx = GetSubstructPtr(POKEGEAR_SUBSTRUCT_CONDITION_SEARCH_RESULTS_GFX);
     return IsLoopedTaskActive(gfx->loopedTaskId);
 }
 
 void FreeSearchResultSubstruct2(void)
 {
-    struct Pokenav_SearchResultsGfx *gfx = GetSubstructPtr(POKENAV_SUBSTRUCT_CONDITION_SEARCH_RESULTS_GFX);
-    DestroyPokenavList();
+    struct Pokegear_SearchResultsGfx *gfx = GetSubstructPtr(POKEGEAR_SUBSTRUCT_CONDITION_SEARCH_RESULTS_GFX);
+    DestroyPokegearList();
     RemoveWindow(gfx->winid);
-    FreePokenavSubstruct(POKENAV_SUBSTRUCT_CONDITION_SEARCH_RESULTS_GFX);
+    FreePokegearSubstruct(POKEGEAR_SUBSTRUCT_CONDITION_SEARCH_RESULTS_GFX);
 }
 
 static u32 LoopedTask_OpenConditionSearchResults(s32 state)
 {
-    struct Pokenav_SearchResultsGfx *gfx = GetSubstructPtr(POKENAV_SUBSTRUCT_CONDITION_SEARCH_RESULTS_GFX);
+    struct Pokegear_SearchResultsGfx *gfx = GetSubstructPtr(POKEGEAR_SUBSTRUCT_CONDITION_SEARCH_RESULTS_GFX);
     switch (state)
     {
     case 0:
@@ -460,7 +460,7 @@ static u32 LoopedTask_OpenConditionSearchResults(s32 state)
         CreateSearchResultsList();
         return LT_INC_AND_PAUSE;
     case 3:
-        if (IsCreatePokenavListTaskActive())
+        if (IsCreatePokegearListTaskActive())
             return LT_PAUSE;
         AddSearchResultListMenuWindow(gfx);
         PrintHelpBarText(HELPBAR_CONDITION_MON_LIST);
@@ -475,12 +475,12 @@ static u32 LoopedTask_OpenConditionSearchResults(s32 state)
         HideBg(3);
         if (!gfx->fromGraph)
         {
-            u8 searchGfxId = GetSelectedConditionSearch() + POKENAV_MENUITEM_CONDITION_SEARCH_COOL;
+            u8 searchGfxId = GetSelectedConditionSearch() + POKEGEAR_MENUITEM_CONDITION_SEARCH_COOL;
             LoadLeftHeaderGfxForIndex(searchGfxId);
             ShowLeftHeaderGfx(searchGfxId, TRUE, FALSE);
-            ShowLeftHeaderGfx(POKENAV_GFX_CONDITION_MENU, TRUE, FALSE);
+            ShowLeftHeaderGfx(POKEGEAR_GFX_CONDITION_MENU, TRUE, FALSE);
         }
-        PokenavFadeScreen(POKENAV_FADE_FROM_BLACK);
+        PokegearFadeScreen(POKEGEAR_FADE_FROM_BLACK);
         return LT_INC_AND_PAUSE;
     case 5:
         if (IsPaletteFadeActive())
@@ -494,11 +494,11 @@ static u32 LoopedTask_OpenConditionSearchResults(s32 state)
 
 static u32 LoopedTask_MoveSearchListCursorUp(s32 state)
 {
-    struct Pokenav_SearchResultsGfx *gfx = GetSubstructPtr(POKENAV_SUBSTRUCT_CONDITION_SEARCH_RESULTS_GFX);
+    struct Pokegear_SearchResultsGfx *gfx = GetSubstructPtr(POKEGEAR_SUBSTRUCT_CONDITION_SEARCH_RESULTS_GFX);
     switch (state)
     {
     case 0:
-        switch (PokenavList_MoveCursorUp())
+        switch (PokegearList_MoveCursorUp())
         {
         case 0:
             return LT_FINISH;
@@ -511,7 +511,7 @@ static u32 LoopedTask_MoveSearchListCursorUp(s32 state)
         }
         return LT_INC_AND_PAUSE;
     case 1:
-        if (PokenavList_IsMoveWindowTaskActive())
+        if (PokegearList_IsMoveWindowTaskActive())
             return LT_PAUSE;
         // fallthrough
     case 2:
@@ -527,11 +527,11 @@ static u32 LoopedTask_MoveSearchListCursorUp(s32 state)
 
 static u32 LoopedTask_MoveSearchListCursorDown(s32 state)
 {
-    struct Pokenav_SearchResultsGfx *gfx = GetSubstructPtr(POKENAV_SUBSTRUCT_CONDITION_SEARCH_RESULTS_GFX);
+    struct Pokegear_SearchResultsGfx *gfx = GetSubstructPtr(POKEGEAR_SUBSTRUCT_CONDITION_SEARCH_RESULTS_GFX);
     switch (state)
     {
     case 0:
-        switch (PokenavList_MoveCursorDown())
+        switch (PokegearList_MoveCursorDown())
         {
         case 0:
             return LT_FINISH;
@@ -544,7 +544,7 @@ static u32 LoopedTask_MoveSearchListCursorDown(s32 state)
         }
         return LT_INC_AND_PAUSE;
     case 1:
-        if (PokenavList_IsMoveWindowTaskActive())
+        if (PokegearList_IsMoveWindowTaskActive())
             return LT_PAUSE;
         // fallthrough
     case 2:
@@ -560,11 +560,11 @@ static u32 LoopedTask_MoveSearchListCursorDown(s32 state)
 
 static u32 LoopedTask_MoveSearchListPageUp(s32 state)
 {
-    struct Pokenav_SearchResultsGfx *gfx = GetSubstructPtr(POKENAV_SUBSTRUCT_CONDITION_SEARCH_RESULTS_GFX);
+    struct Pokegear_SearchResultsGfx *gfx = GetSubstructPtr(POKEGEAR_SUBSTRUCT_CONDITION_SEARCH_RESULTS_GFX);
     switch (state)
     {
     case 0:
-        switch (PokenavList_PageUp())
+        switch (PokegearList_PageUp())
         {
         case 0:
             return LT_FINISH;
@@ -577,7 +577,7 @@ static u32 LoopedTask_MoveSearchListPageUp(s32 state)
         }
         return LT_INC_AND_PAUSE;
     case 1:
-        if (PokenavList_IsMoveWindowTaskActive())
+        if (PokegearList_IsMoveWindowTaskActive())
             return LT_PAUSE;
         // fallthrough
     case 2:
@@ -593,11 +593,11 @@ static u32 LoopedTask_MoveSearchListPageUp(s32 state)
 
 static u32 LoopedTask_MoveSearchListPageDown(s32 state)
 {
-    struct Pokenav_SearchResultsGfx *gfx = GetSubstructPtr(POKENAV_SUBSTRUCT_CONDITION_SEARCH_RESULTS_GFX);
+    struct Pokegear_SearchResultsGfx *gfx = GetSubstructPtr(POKEGEAR_SUBSTRUCT_CONDITION_SEARCH_RESULTS_GFX);
     switch (state)
     {
     case 0:
-        switch (PokenavList_PageDown())
+        switch (PokegearList_PageDown())
         {
         case 0:
             return LT_FINISH;
@@ -610,7 +610,7 @@ static u32 LoopedTask_MoveSearchListPageDown(s32 state)
         }
         return LT_INC_AND_PAUSE;
     case 1:
-        if (PokenavList_IsMoveWindowTaskActive())
+        if (PokegearList_IsMoveWindowTaskActive())
             return LT_PAUSE;
         // fallthrough
     case 2:
@@ -630,7 +630,7 @@ static u32 LoopedTask_ExitConditionSearchMenu(s32 state)
     {
     case 0:
         PlaySE(SE_SELECT);
-        PokenavFadeScreen(POKENAV_FADE_TO_BLACK);
+        PokegearFadeScreen(POKEGEAR_FADE_TO_BLACK);
         SlideMenuHeaderDown();
         return LT_INC_AND_PAUSE;
     case 1:
@@ -650,7 +650,7 @@ static u32 LoopedTask_SelectSearchResult(s32 state)
     {
     case 0:
         PlaySE(SE_SELECT);
-        PokenavFadeScreen(POKENAV_FADE_TO_BLACK);
+        PokegearFadeScreen(POKEGEAR_FADE_TO_BLACK);
         return LT_INC_AND_PAUSE;
     case 1:
         if (IsPaletteFadeActive())
@@ -660,7 +660,7 @@ static u32 LoopedTask_SelectSearchResult(s32 state)
     return LT_FINISH;
 }
 
-static void AddSearchResultListMenuWindow(struct Pokenav_SearchResultsGfx *gfx)
+static void AddSearchResultListMenuWindow(struct Pokegear_SearchResultsGfx *gfx)
 {
     gfx->winid = AddWindow(&sSearchResultListMenuWindowTemplate);
     PutWindowTilemap(gfx->winid);
@@ -668,7 +668,7 @@ static void AddSearchResultListMenuWindow(struct Pokenav_SearchResultsGfx *gfx)
     PrintSearchResultListMenuItems(gfx);
 }
 
-static void PrintSearchResultListMenuItems(struct Pokenav_SearchResultsGfx *gfx)
+static void PrintSearchResultListMenuItems(struct Pokegear_SearchResultsGfx *gfx)
 {
     s32 rank = GetSearchResultsSelectedMonRank();
     DynamicPlaceholderTextUtil_Reset();
@@ -683,11 +683,11 @@ static void PrintSearchResultListMenuItems(struct Pokenav_SearchResultsGfx *gfx)
 
 static void CreateSearchResultsList(void)
 {
-    struct PokenavListTemplate template;
+    struct PokegearListTemplate template;
 
-    template.list = (struct PokenavListItem *)GetSearchResultsMonDataList();
+    template.list = (struct PokegearListItem *)GetSearchResultsMonDataList();
     template.count = GetSearchResultsMonListCount();
-    template.itemSize = sizeof(struct PokenavListItem);
+    template.itemSize = sizeof(struct PokegearListItem);
     template.startIndex = GetSearchResultsCurrentListIndex();
     template.item_X = 13;
     template.windowWidth = 17;
@@ -695,12 +695,12 @@ static void CreateSearchResultsList(void)
     template.maxShowed = 8;
     template.fillValue = 2;
     template.fontId = FONT_NORMAL;
-    template.bufferItemFunc = (PokenavListBufferItemFunc)BufferSearchMonListItem;
+    template.bufferItemFunc = (PokegearListBufferItemFunc)BufferSearchMonListItem;
     template.iconDrawFunc = NULL;
-    CreatePokenavList(&sConditionSearchResultBgTemplates[1], &template, 0);
+    CreatePokegearList(&sConditionSearchResultBgTemplates[1], &template, 0);
 }
 
-static void BufferSearchMonListItem(struct PokenavMonListItem *item, u8 *dest)
+static void BufferSearchMonListItem(struct PokegearMonListItem *item, u8 *dest)
 {
     u8 gender;
     u8 level;

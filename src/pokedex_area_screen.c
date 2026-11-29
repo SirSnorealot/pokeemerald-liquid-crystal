@@ -13,7 +13,7 @@
 #include "pokedex.h"
 #include "pokedex_area_screen.h"
 #include "regions.h"
-#include "region_map.h"
+#include "region_map_lc.h"
 #include "roamer.h"
 #include "rtc.h"
 #include "sound.h"

@@ -10,7 +10,7 @@
 #include "menu.h"
 #include "map_name_popup.h"
 #include "palette.h"
-#include "region_map.h"
+#include "region_map_lc.h"
 #include "rtc.h"
 #include "start_menu.h"
 #include "strings.h"

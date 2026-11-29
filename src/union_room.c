@@ -1050,13 +1050,13 @@ static void Task_TryJoinLinkGroup(u8 taskId)
                         // Trading is allowed, or not trading at all
                         AskToJoinRfuGroup(data, id);
                         data->state = LG_STATE_ASK_JOIN_GROUP;
-                        PlaySE(SE_POKENAV_ON);
+                        PlaySE(SE_POKEGEAR_ON);
                     }
                     else
                     {
                         StringCopy(gStringVar4, sCantTransmitToTrainerTexts[readyStatus - 1]);
                         data->state = LG_STATE_TRADE_NOT_READY;
-                        PlaySE(SE_POKENAV_ON);
+                        PlaySE(SE_POKEGEAR_ON);
                     }
                 }
                 else
@@ -2153,7 +2153,7 @@ static void Task_CardOrNewsWithFriend(u8 taskId)
                     RedrawListMenu(data->listTaskId);
                     CopyAndTranslatePlayerName(gStringVar1, &data->playerList->players[data->leaderId]);
                     CreateTask_RfuReconnectWithParent(data->playerList->players[data->leaderId].rfu.name, ReadAsU16(data->playerList->players[data->leaderId].rfu.data.compatibility.playerTrainerId));
-                    PlaySE(SE_POKENAV_ON);
+                    PlaySE(SE_POKEGEAR_ON);
                     data->state = 4;
                 }
                 else
@@ -2314,7 +2314,7 @@ static void Task_CardOrNewsOverWireless(u8 taskId)
                         LoadWirelessStatusIndicatorSpriteGfx();
                         CreateWirelessStatusIndicatorSprite(0, 0);
                         CreateTask_RfuReconnectWithParent(data->playerList->players[0].rfu.name, ReadAsU16(data->playerList->players[0].rfu.data.compatibility.playerTrainerId));
-                        PlaySE(SE_POKENAV_ON);
+                        PlaySE(SE_POKEGEAR_ON);
                         data->state = 4;
                     }
                     else

@@ -2,6 +2,8 @@
 #ifndef GUARD_DATA_REGION_MAP_REGION_MAP_ENTRIES_H
 #define GUARD_DATA_REGION_MAP_REGION_MAP_ENTRIES_H
 
+#if IS_FRLG
+
 const struct RegionMapLocation gRegionMapEntries[] = {
 ## for map_section in map_sections
     [{{ map_section.id }}] = {
@@ -33,5 +35,7 @@ const struct RegionMapLocation gRegionMapEntries[] = {
     },
 ## endfor
 };
+
+#endif // !IS_FRLG
 
 #endif // GUARD_DATA_REGION_MAP_REGION_MAP_ENTRIES_H

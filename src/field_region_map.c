@@ -9,7 +9,7 @@
 #include "menu.h"
 #include "overworld.h"
 #include "palette.h"
-#include "region_map.h"
+#include "region_map_lc.h"
 #include "sound.h"
 #include "strings.h"
 #include "text.h"

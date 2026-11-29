@@ -11,6 +11,12 @@ $(DATA_SRC_SUBDIR)/region_map/region_map_entries.h: $(DATA_SRC_SUBDIR)/region_ma
 
 $(C_BUILDDIR)/region_map.o: c_dep += $(DATA_SRC_SUBDIR)/region_map/region_map_entries.h
 
+AUTO_GEN_TARGETS += $(DATA_SRC_SUBDIR)/region_map/region_map_entries_lc.h
+$(DATA_SRC_SUBDIR)/region_map/region_map_entries_lc.h: $(DATA_SRC_SUBDIR)/region_map/region_map_sections.json $(DATA_SRC_SUBDIR)/region_map/region_map_sections_lc.json.txt
+	$(JSONPROC) $^ $@
+
+$(C_BUILDDIR)/region_map_lc.o: c_dep += $(DATA_SRC_SUBDIR)/region_map/region_map_entries_lc.h
+
 AUTO_GEN_TARGETS += include/constants/region_map_sections.h
 include/constants/region_map_sections.h: $(DATA_SRC_SUBDIR)/region_map/region_map_sections.json $(DATA_SRC_SUBDIR)/region_map/region_map_sections.constants.json.txt
 	$(JSONPROC) $^ $@

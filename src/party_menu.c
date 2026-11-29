@@ -54,7 +54,7 @@
 #include "pokemon_storage_system.h"
 #include "pokemon_summary_screen.h"
 #include "pokerus.h"
-#include "region_map.h"
+#include "region_map_lc.h"
 #include "reshow_battle_screen.h"
 #include "scanline_effect.h"
 #include "script.h"

@@ -10,7 +10,7 @@
 #include "lottery_corner.h"
 #include "play_time.h"
 #include "mauville_old_man.h"
-#include "match_call.h"
+#include "match_call_lc.h"
 #include "lilycove_lady.h"
 #include "load_save.h"
 #include "pokeblock.h"

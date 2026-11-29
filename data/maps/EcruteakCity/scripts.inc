@@ -86,7 +86,7 @@ RustboroCity_EventScript_MatchCallTutorial::
 	case 6, RustboroCity_EventScript_PleaseSelectPokenav
 	case 7, RustboroCity_EventScript_PleaseSelectPokenav
 	case MULTI_B_PRESSED, RustboroCity_EventScript_PleaseSelectPokenav
-	special OpenPokenavForTutorial
+	special OpenPokegearForTutorial
 	delay 20
 	msgbox RustboroCity_Text_IdBetterGetBackToWork, MSGBOX_DEFAULT
 	closemessage

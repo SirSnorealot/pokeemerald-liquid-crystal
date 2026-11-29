@@ -4,7 +4,7 @@
 #include "mass_outbreak.h"
 #include "overworld.h"
 #include "random.h"
-#include "region_map.h"
+#include "region_map_lc.h"
 #include "script.h"
 #include "wild_encounter.h"
 

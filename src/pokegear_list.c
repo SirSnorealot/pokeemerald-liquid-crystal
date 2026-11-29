@@ -11,7 +11,7 @@
 #define GFXTAG_ARROW 10
 #define PALTAG_ARROW 20
 
-struct PokenavListMenuWindow
+struct PokegearListMenuWindow
 {
     u8 bg;
     u8 fillValue;
@@ -26,7 +26,7 @@ struct PokenavListMenuWindow
     u16 numToPrint;
 };
 
-struct PokenavListWindowState
+struct PokegearListWindowState
 {
     // The index of the element at the top of the window.
     u16 windowTopIndex;
@@ -39,9 +39,9 @@ struct PokenavListWindowState
     void *listPtr;
 };
 
-struct PokenavList
+struct PokegearList
 {
-    struct PokenavListMenuWindow listWindow;
+    struct PokegearListMenuWindow listWindow;
     u32 printStart;
     u32 printIndex;
     u32 itemSize;
@@ -51,38 +51,38 @@ struct PokenavList
     u32 moveListWindowLoopedTaskId;
     s32 moveDelta;
     u32 bgMoveType;
-    PokenavListBufferItemFunc bufferItemFunc;
+    PokegearListBufferItemFunc bufferItemFunc;
     void (*iconDrawFunc)(u16, u32, u32);
     struct Sprite *rightArrow;
     struct Sprite *upArrow;
     struct Sprite *downArrow;
     u8 itemTextBuffer[64];
     u8 tilemapBuffer[BG_SCREEN_SIZE];
-    struct PokenavListWindowState windowState;
+    struct PokegearListWindowState windowState;
     s32 eraseIndex;
     u32 loopedTaskId;
 };
 
-static void InitPokenavListBg(struct PokenavList *);
-static bool32 CopyPokenavListMenuTemplate(struct PokenavList *, const struct BgTemplate *, const struct PokenavListTemplate *, u32);
-static void InitPokenavListWindowState(struct PokenavListWindowState *, const struct PokenavListTemplate *);
+static void InitPokegearListBg(struct PokegearList *);
+static bool32 CopyPokegearListMenuTemplate(struct PokegearList *, const struct BgTemplate *, const struct PokegearListTemplate *, u32);
+static void InitPokegearListWindowState(struct PokegearListWindowState *, const struct PokegearListTemplate *);
 static void SpriteCB_UpArrow(struct Sprite *);
 static void SpriteCB_DownArrow(struct Sprite *);
 static void SpriteCB_RightArrow(struct Sprite *);
-static void ToggleListArrows(struct PokenavList *, bool32);
-static void DestroyListArrows(struct PokenavList *);
-static void CreateListArrowSprites(const struct PokenavListWindowState *, struct PokenavList *);
+static void ToggleListArrows(struct PokegearList *, bool32);
+static void DestroyListArrows(struct PokegearList *);
+static void CreateListArrowSprites(const struct PokegearListWindowState *, struct PokegearList *);
 static void LoadListArrowGfx(void);
-static void PrintMatchCallFlavorText(struct PokenavListWindowState *, struct PokenavList *, u32);
-static void PrintMatchCallFieldNames(struct PokenavList *, u32);
-static void PrintMatchCallListTrainerName(struct PokenavListWindowState *, struct PokenavList *);
-static void PrintCheckPageTrainerName(struct PokenavListWindowState *, struct PokenavList *);
-static void EraseListEntry(struct PokenavListMenuWindow *, s32, s32);
-static void CreateMoveListWindowTask(s32, struct PokenavList *);
-static void PrintListItems(void *, u32, u32, u32, u32, struct PokenavList *);
-static void InitListItems(const struct PokenavListWindowState *, struct PokenavList *);
-static void InitPokenavListWindow(const struct PokenavListMenuWindow *);
-static u32 LoopedTask_CreatePokenavList(s32);
+static void PrintMatchCallFlavorText(struct PokegearListWindowState *, struct PokegearList *, u32);
+static void PrintMatchCallFieldNames(struct PokegearList *, u32);
+static void PrintMatchCallListTrainerName(struct PokegearListWindowState *, struct PokegearList *);
+static void PrintCheckPageTrainerName(struct PokegearListWindowState *, struct PokegearList *);
+static void EraseListEntry(struct PokegearListMenuWindow *, s32, s32);
+static void CreateMoveListWindowTask(s32, struct PokegearList *);
+static void PrintListItems(void *, u32, u32, u32, u32, struct PokegearList *);
+static void InitListItems(const struct PokegearListWindowState *, struct PokegearList *);
+static void InitPokegearListWindow(const struct PokegearListMenuWindow *);
+static u32 LoopedTask_CreatePokegearList(s32);
 static bool32 IsPrintListItemsTaskActive(void);
 static u32 LoopedTask_PrintListItems(s32);
 static u32 LoopedTask_MoveListWindow(s32);
@@ -90,56 +90,56 @@ static u32 LoopedTask_EraseListForCheckPage(s32);
 static u32 LoopedTask_ReshowListFromCheckPage(s32);
 static u32 LoopedTask_PrintCheckPageInfo(s32);
 
-static const u16 sListArrow_Pal[] = INCGFX_U16("graphics/pokenav/list_arrows.png", ".gbapal");
-static const u32 sListArrow_Gfx[] = INCGFX_U32("graphics/pokenav/list_arrows.png", ".4bpp.smol");
+static const u16 sListArrow_Pal[] = INCGFX_U16("graphics/pokegear/list_arrows.png", ".gbapal");
+static const u32 sListArrow_Gfx[] = INCGFX_U32("graphics/pokegear/list_arrows.png", ".4bpp.smol");
 
-static const u8 gText_PokenavMatchCall_Strategy[] = _("STRATEGY");
-static const u8 gText_PokenavMatchCall_TrainerPokemon[] = _("TRAINER'S POKéMON");
-static const u8 gText_PokenavMatchCall_SelfIntroduction[] = _("SELF-INTRODUCTION");
+static const u8 gText_PokegearMatchCall_Strategy[] = _("STRATEGY");
+static const u8 gText_PokegearMatchCall_TrainerPokemon[] = _("TRAINER'S POKéMON");
+static const u8 gText_PokegearMatchCall_SelfIntroduction[] = _("SELF-INTRODUCTION");
 
-bool32 CreatePokenavList(const struct BgTemplate *bgTemplate, struct PokenavListTemplate *listTemplate, u32 tileOffset)
+bool32 CreatePokegearList(const struct BgTemplate *bgTemplate, struct PokegearListTemplate *listTemplate, u32 tileOffset)
 {
-    struct PokenavList *list = AllocSubstruct(POKENAV_SUBSTRUCT_LIST, sizeof(struct PokenavList));
+    struct PokegearList *list = AllocSubstruct(POKEGEAR_SUBSTRUCT_LIST, sizeof(struct PokegearList));
     if (list == NULL)
         return FALSE;
 
-    InitPokenavListWindowState(&list->windowState, listTemplate);
-    if (!CopyPokenavListMenuTemplate(list, bgTemplate, listTemplate, tileOffset))
+    InitPokegearListWindowState(&list->windowState, listTemplate);
+    if (!CopyPokegearListMenuTemplate(list, bgTemplate, listTemplate, tileOffset))
         return FALSE;
 
-    CreateLoopedTask(LoopedTask_CreatePokenavList, 6);
+    CreateLoopedTask(LoopedTask_CreatePokegearList, 6);
     return TRUE;
 }
 
-bool32 IsCreatePokenavListTaskActive(void)
+bool32 IsCreatePokegearListTaskActive(void)
 {
-    return FuncIsActiveLoopedTask(LoopedTask_CreatePokenavList);
+    return FuncIsActiveLoopedTask(LoopedTask_CreatePokegearList);
 }
 
-void DestroyPokenavList(void)
+void DestroyPokegearList(void)
 {
-    struct PokenavList *list = GetSubstructPtr(POKENAV_SUBSTRUCT_LIST);
+    struct PokegearList *list = GetSubstructPtr(POKEGEAR_SUBSTRUCT_LIST);
     DestroyListArrows(list);
     RemoveWindow(list->listWindow.windowId);
-    FreePokenavSubstruct(POKENAV_SUBSTRUCT_LIST);
+    FreePokegearSubstruct(POKEGEAR_SUBSTRUCT_LIST);
 }
 
-static u32 LoopedTask_CreatePokenavList(s32 state)
+static u32 LoopedTask_CreatePokegearList(s32 state)
 {
-    struct PokenavList *list;
+    struct PokegearList *list;
 
     if (IsDma3ManagerBusyWithBgCopy())
         return LT_PAUSE;
 
-    list = GetSubstructPtr(POKENAV_SUBSTRUCT_LIST);
+    list = GetSubstructPtr(POKEGEAR_SUBSTRUCT_LIST);
 
     switch (state)
     {
     case 0:
-        InitPokenavListBg(list);
+        InitPokegearListBg(list);
         return LT_INC_AND_PAUSE;
     case 1:
-        InitPokenavListWindow(&list->listWindow);
+        InitPokegearListWindow(&list->listWindow);
         return LT_INC_AND_PAUSE;
     case 2:
         InitListItems(&list->windowState, list);
@@ -162,7 +162,7 @@ static u32 LoopedTask_CreatePokenavList(s32 state)
     }
 }
 
-static void InitPokenavListBg(struct PokenavList *list)
+static void InitPokegearListBg(struct PokegearList *list)
 {
     u16 tileNum = (list->listWindow.fillValue << 12) | list->listWindow.tileOffset;
     BgDmaFill(list->listWindow.bg, PIXEL_FILL(1), list->listWindow.tileOffset, 1);
@@ -175,14 +175,14 @@ static void InitPokenavListBg(struct PokenavList *list)
     CopyBgTilemapBufferToVram(list->listWindow.bg);
 }
 
-static void InitPokenavListWindow(const struct PokenavListMenuWindow *listWindow)
+static void InitPokegearListWindow(const struct PokegearListMenuWindow *listWindow)
 {
     FillWindowPixelBuffer(listWindow->windowId, PIXEL_FILL(1));
     PutWindowTilemap(listWindow->windowId);
     CopyWindowToVram(listWindow->windowId, COPYWIN_MAP);
 }
 
-static void InitListItems(const struct PokenavListWindowState *windowState, struct PokenavList *list)
+static void InitListItems(const struct PokegearListWindowState *windowState, struct PokegearList *list)
 {
     s32 numToPrint = windowState->listLength - windowState->windowTopIndex;
     if (numToPrint > windowState->entriesOnscreen)
@@ -191,7 +191,7 @@ static void InitListItems(const struct PokenavListWindowState *windowState, stru
     PrintListItems(windowState->listPtr, windowState->windowTopIndex, numToPrint, windowState->listItemSize, 0, list);
 }
 
-static void PrintListItems(void *listPtr, u32 topIndex, u32 numItems, u32 itemSize, u32 printStart, struct PokenavList *list)
+static void PrintListItems(void *listPtr, u32 topIndex, u32 numItems, u32 itemSize, u32 printStart, struct PokegearList *list)
 {
     if (numItems == 0)
         return;
@@ -213,7 +213,7 @@ static bool32 IsPrintListItemsTaskActive(void)
 static u32 LoopedTask_PrintListItems(s32 state)
 {
     u32 row;
-    struct PokenavList *list = GetSubstructPtr(POKENAV_SUBSTRUCT_LIST);
+    struct PokegearList *list = GetSubstructPtr(POKEGEAR_SUBSTRUCT_LIST);
 
     switch (state)
     {
@@ -250,23 +250,23 @@ static u32 LoopedTask_PrintListItems(s32 state)
 
 static bool32 ShouldShowUpArrow(void)
 {
-    struct PokenavList *list = GetSubstructPtr(POKENAV_SUBSTRUCT_LIST);
+    struct PokegearList *list = GetSubstructPtr(POKEGEAR_SUBSTRUCT_LIST);
 
     return (list->windowState.windowTopIndex != 0);
 }
 
 static bool32 ShouldShowDownArrow(void)
 {
-    struct PokenavList *list = GetSubstructPtr(POKENAV_SUBSTRUCT_LIST);
-    struct PokenavListWindowState *windowState = &list->windowState;
+    struct PokegearList *list = GetSubstructPtr(POKEGEAR_SUBSTRUCT_LIST);
+    struct PokegearListWindowState *windowState = &list->windowState;
 
     return (windowState->windowTopIndex + windowState->entriesOnscreen < windowState->listLength);
 }
 
 static void MoveListWindow(s32 delta, bool32 printItems)
 {
-    struct PokenavList *list = GetSubstructPtr(POKENAV_SUBSTRUCT_LIST);
-    struct PokenavListWindowState *windowState = &list->windowState;
+    struct PokegearList *list = GetSubstructPtr(POKEGEAR_SUBSTRUCT_LIST);
+    struct PokegearListWindowState *windowState = &list->windowState;
 
     if (delta < 0)
     {
@@ -288,7 +288,7 @@ static void MoveListWindow(s32 delta, bool32 printItems)
     windowState->windowTopIndex += delta;
 }
 
-static void CreateMoveListWindowTask(s32 delta, struct PokenavList *list)
+static void CreateMoveListWindowTask(s32 delta, struct PokegearList *list)
 {
     list->startBgY = GetBgY(list->listWindow.bg);
     list->endBgY = list->startBgY + (delta << 12);
@@ -304,7 +304,7 @@ static u32 LoopedTask_MoveListWindow(s32 state)
 {
     s32 oldY, newY;
     bool32 finished;
-    struct PokenavList *list = GetSubstructPtr(POKENAV_SUBSTRUCT_LIST);
+    struct PokegearList *list = GetSubstructPtr(POKEGEAR_SUBSTRUCT_LIST);
 
     switch (state)
     {
@@ -338,21 +338,21 @@ static u32 LoopedTask_MoveListWindow(s32 state)
     return LT_FINISH;
 }
 
-bool32 PokenavList_IsMoveWindowTaskActive(void)
+bool32 PokegearList_IsMoveWindowTaskActive(void)
 {
-    struct PokenavList *list = GetSubstructPtr(POKENAV_SUBSTRUCT_LIST);
+    struct PokegearList *list = GetSubstructPtr(POKEGEAR_SUBSTRUCT_LIST);
     return IsLoopedTaskActive(list->moveListWindowLoopedTaskId);
 }
 
-static struct PokenavListWindowState *GetPokenavListWindowState(void)
+static struct PokegearListWindowState *GetPokegearListWindowState(void)
 {
-    struct PokenavList *list = GetSubstructPtr(POKENAV_SUBSTRUCT_LIST);
+    struct PokegearList *list = GetSubstructPtr(POKEGEAR_SUBSTRUCT_LIST);
     return &list->windowState;
 }
 
-int PokenavList_MoveCursorUp(void)
+int PokegearList_MoveCursorUp(void)
 {
-    struct PokenavListWindowState *windowState = GetPokenavListWindowState();
+    struct PokegearListWindowState *windowState = GetPokegearListWindowState();
 
     if (windowState->selectedIndexOffset != 0)
     {
@@ -367,9 +367,9 @@ int PokenavList_MoveCursorUp(void)
     return 0;
 }
 
-int PokenavList_MoveCursorDown(void)
+int PokegearList_MoveCursorDown(void)
 {
-    struct PokenavListWindowState *windowState = GetPokenavListWindowState();
+    struct PokegearListWindowState *windowState = GetPokegearListWindowState();
 
     if (windowState->windowTopIndex + windowState->selectedIndexOffset >= windowState->listLength - 1)
         return 0;
@@ -386,10 +386,10 @@ int PokenavList_MoveCursorDown(void)
     return 0;
 }
 
-int PokenavList_PageUp(void)
+int PokegearList_PageUp(void)
 {
     s32 scroll;
-    struct PokenavListWindowState *windowState = GetPokenavListWindowState();
+    struct PokegearListWindowState *windowState = GetPokegearListWindowState();
 
     if (ShouldShowUpArrow())
     {
@@ -408,9 +408,9 @@ int PokenavList_PageUp(void)
     return 0;
 }
 
-int PokenavList_PageDown(void)
+int PokegearList_PageDown(void)
 {
-    struct PokenavListWindowState *windowState = GetPokenavListWindowState();
+    struct PokegearListWindowState *windowState = GetPokegearListWindowState();
 
     if (ShouldShowDownArrow())
     {
@@ -444,59 +444,59 @@ int PokenavList_PageDown(void)
     }
 }
 
-u32 PokenavList_GetSelectedIndex(void)
+u32 PokegearList_GetSelectedIndex(void)
 {
-    struct PokenavListWindowState *windowState = GetPokenavListWindowState();
+    struct PokegearListWindowState *windowState = GetPokegearListWindowState();
 
     return windowState->windowTopIndex + windowState->selectedIndexOffset;
 }
 
-u32 PokenavList_GetTopIndex(void)
+u32 PokegearList_GetTopIndex(void)
 {
-    struct PokenavListWindowState *windowState = GetPokenavListWindowState();
+    struct PokegearListWindowState *windowState = GetPokegearListWindowState();
 
     return windowState->windowTopIndex;
 }
 
-void PokenavList_EraseListForCheckPage(void)
+void PokegearList_EraseListForCheckPage(void)
 {
-    struct PokenavList *list = GetSubstructPtr(POKENAV_SUBSTRUCT_LIST);
+    struct PokegearList *list = GetSubstructPtr(POKEGEAR_SUBSTRUCT_LIST);
     list->eraseIndex = 0;
     list->loopedTaskId = CreateLoopedTask(LoopedTask_EraseListForCheckPage, 6);
 }
 
 void PrintCheckPageInfo(s16 delta)
 {
-    struct PokenavList *list = GetSubstructPtr(POKENAV_SUBSTRUCT_LIST);
+    struct PokegearList *list = GetSubstructPtr(POKEGEAR_SUBSTRUCT_LIST);
     list->windowState.windowTopIndex += delta;
     list->eraseIndex = 0;
     list->loopedTaskId = CreateLoopedTask(LoopedTask_PrintCheckPageInfo, 6);
 }
 
-void PokenavList_ReshowListFromCheckPage(void)
+void PokegearList_ReshowListFromCheckPage(void)
 {
-    struct PokenavList *list = GetSubstructPtr(POKENAV_SUBSTRUCT_LIST);
+    struct PokegearList *list = GetSubstructPtr(POKEGEAR_SUBSTRUCT_LIST);
     list->eraseIndex = 0;
     list->loopedTaskId = CreateLoopedTask(LoopedTask_ReshowListFromCheckPage, 6);
 }
 
-bool32 PokenavList_IsTaskActive(void)
+bool32 PokegearList_IsTaskActive(void)
 {
-    struct PokenavList *list = GetSubstructPtr(POKENAV_SUBSTRUCT_LIST);
+    struct PokegearList *list = GetSubstructPtr(POKEGEAR_SUBSTRUCT_LIST);
     return IsLoopedTaskActive(list->loopedTaskId);
 }
 
-void PokenavList_DrawCurrentItemIcon(void)
+void PokegearList_DrawCurrentItemIcon(void)
 {
-    struct PokenavList *list = GetSubstructPtr(POKENAV_SUBSTRUCT_LIST);
-    struct PokenavListWindowState *windowState = &list->windowState;
+    struct PokegearList *list = GetSubstructPtr(POKEGEAR_SUBSTRUCT_LIST);
+    struct PokegearListWindowState *windowState = &list->windowState;
     list->iconDrawFunc(list->listWindow.windowId, windowState->windowTopIndex + windowState->selectedIndexOffset, (list->listWindow.unkA + windowState->selectedIndexOffset) & 0xF);
     CopyWindowToVram(list->listWindow.windowId, COPYWIN_MAP);
 }
 
 static u32 LoopedTask_EraseListForCheckPage(s32 state)
 {
-    struct PokenavList *list = GetSubstructPtr(POKENAV_SUBSTRUCT_LIST);
+    struct PokegearList *list = GetSubstructPtr(POKEGEAR_SUBSTRUCT_LIST);
 
     switch (state)
     {
@@ -532,7 +532,7 @@ static u32 LoopedTask_EraseListForCheckPage(s32 state)
         }
         return LT_PAUSE;
     case 4:
-         if (PokenavList_IsMoveWindowTaskActive())
+         if (PokegearList_IsMoveWindowTaskActive())
             return LT_PAUSE;
 
         list->windowState.selectedIndexOffset = 0;
@@ -543,7 +543,7 @@ static u32 LoopedTask_EraseListForCheckPage(s32 state)
 
 static u32 LoopedTask_PrintCheckPageInfo(s32 state)
 {
-    struct PokenavList *list = GetSubstructPtr(POKENAV_SUBSTRUCT_LIST);
+    struct PokegearList *list = GetSubstructPtr(POKEGEAR_SUBSTRUCT_LIST);
     if (IsDma3ManagerBusyWithBgCopy())
         return LT_PAUSE;
 
@@ -581,13 +581,13 @@ static u32 LoopedTask_PrintCheckPageInfo(s32 state)
 
 static u32 LoopedTask_ReshowListFromCheckPage(s32 state)
 {
-    struct PokenavList *list, *listAlias; // listAlias is needed for matching.
-    struct PokenavListWindowState *windowState;
+    struct PokegearList *list, *listAlias; // listAlias is needed for matching.
+    struct PokegearListWindowState *windowState;
 
     if (IsDma3ManagerBusyWithBgCopy())
         return LT_PAUSE;
 
-    list = GetSubstructPtr(POKENAV_SUBSTRUCT_LIST);
+    list = GetSubstructPtr(POKEGEAR_SUBSTRUCT_LIST);
     windowState = &list->windowState;
     listAlias = list;
 
@@ -634,7 +634,7 @@ static u32 LoopedTask_ReshowListFromCheckPage(s32 state)
         MoveListWindow(list->eraseIndex, FALSE);
         return LT_INC_AND_PAUSE;
     case 3:
-        if (!PokenavList_IsMoveWindowTaskActive())
+        if (!PokegearList_IsMoveWindowTaskActive())
         {
             list->eraseIndex = 0;
             return LT_INC_AND_CONTINUE;
@@ -657,7 +657,7 @@ static u32 LoopedTask_ReshowListFromCheckPage(s32 state)
     return LT_FINISH;
 }
 
-static void EraseListEntry(struct PokenavListMenuWindow *listWindow, s32 offset, s32 entries)
+static void EraseListEntry(struct PokegearListMenuWindow *listWindow, s32 offset, s32 entries)
 {
     u8 *tileData = (u8 *)GetWindowAttribute(listWindow->windowId, WINDOW_TILE_DATA);
     u32 width = listWindow->width * 64;
@@ -685,7 +685,7 @@ static void EraseListEntry(struct PokenavListMenuWindow *listWindow, s32 offset,
 }
 
 // Pointless
-static void SetListMarginTile(struct PokenavListMenuWindow *listWindow, bool32 draw)
+static void SetListMarginTile(struct PokegearListMenuWindow *listWindow, bool32 draw)
 {
     u16 var;
     u16 *tilemapBuffer = (u16 *)GetBgTilemapBuffer(GetWindowAttribute(listWindow->windowId, WINDOW_BG));
@@ -701,7 +701,7 @@ static void SetListMarginTile(struct PokenavListMenuWindow *listWindow, bool32 d
 }
 
 // Print the trainer's name and title at the top of their check page
-static void PrintCheckPageTrainerName(struct PokenavListWindowState *state, struct PokenavList *list)
+static void PrintCheckPageTrainerName(struct PokegearListWindowState *state, struct PokegearList *list)
 {
     u8 colors[3] = {TEXT_COLOR_TRANSPARENT, TEXT_COLOR_DARK_GRAY, TEXT_COLOR_LIGHT_RED};
 
@@ -714,7 +714,7 @@ static void PrintCheckPageTrainerName(struct PokenavListWindowState *state, stru
 }
 
 // Print the trainer's name and title for the list (to replace the check page name and title, which has a red background)
-static void PrintMatchCallListTrainerName(struct PokenavListWindowState *state, struct PokenavList *list)
+static void PrintMatchCallListTrainerName(struct PokegearListWindowState *state, struct PokegearList *list)
 {
     list->bufferItemFunc(state->listPtr + state->listItemSize * state->windowTopIndex, list->itemTextBuffer);
     FillWindowPixelRect(list->listWindow.windowId, PIXEL_FILL(1), 0, list->listWindow.unkA * 16, list->listWindow.width * 8, 16);
@@ -723,12 +723,12 @@ static void PrintMatchCallListTrainerName(struct PokenavListWindowState *state, 
     CopyWindowToVram(list->listWindow.windowId, COPYWIN_FULL);
 }
 
-static void PrintMatchCallFieldNames(struct PokenavList *list, u32 fieldId)
+static void PrintMatchCallFieldNames(struct PokegearList *list, u32 fieldId)
 {
     const u8 *fieldNames[] = {
-        gText_PokenavMatchCall_Strategy,
-        gText_PokenavMatchCall_TrainerPokemon,
-        gText_PokenavMatchCall_SelfIntroduction
+        gText_PokegearMatchCall_Strategy,
+        gText_PokegearMatchCall_TrainerPokemon,
+        gText_PokegearMatchCall_SelfIntroduction
     };
     u8 colors[3] = {TEXT_COLOR_WHITE, TEXT_COLOR_RED, TEXT_COLOR_LIGHT_RED};
     u32 top = (list->listWindow.unkA + 1 + (fieldId * 2)) & 0xF;
@@ -738,7 +738,7 @@ static void PrintMatchCallFieldNames(struct PokenavList *list, u32 fieldId)
     CopyWindowRectToVram(list->listWindow.windowId, COPYWIN_GFX, 0, top << 1, list->listWindow.width, 2);
 }
 
-static void PrintMatchCallFlavorText(struct PokenavListWindowState *windowState, struct PokenavList *list, u32 checkPageEntry)
+static void PrintMatchCallFlavorText(struct PokegearListWindowState *windowState, struct PokegearList *list, u32 checkPageEntry)
 {
     // lines 1, 3, and 5 are the field names printed by PrintMatchCallFieldNames
     static const u8 lineOffsets[CHECK_PAGE_ENTRY_COUNT] = {
@@ -828,10 +828,10 @@ static void LoadListArrowGfx(void)
     for (i = 0, ptr = sListArrowSpriteSheets; i < ARRAY_COUNT(sListArrowSpriteSheets); ptr++, i++)
         LoadCompressedSpriteSheet(ptr);
 
-    Pokenav_AllocAndLoadPalettes(sListArrowPalettes);
+    Pokegear_AllocAndLoadPalettes(sListArrowPalettes);
 }
 
-static void CreateListArrowSprites(const struct PokenavListWindowState *windowState, struct PokenavList *list)
+static void CreateListArrowSprites(const struct PokegearListWindowState *windowState, struct PokegearList *list)
 {
     u32 spriteId;
     s16 x;
@@ -851,7 +851,7 @@ static void CreateListArrowSprites(const struct PokenavListWindowState *windowSt
     list->upArrow->callback = SpriteCB_UpArrow;
 }
 
-static void DestroyListArrows(struct PokenavList *list)
+static void DestroyListArrows(struct PokegearList *list)
 {
     DestroySprite(list->rightArrow);
     DestroySprite(list->upArrow);
@@ -860,7 +860,7 @@ static void DestroyListArrows(struct PokenavList *list)
     FreeSpritePaletteByTag(PALTAG_ARROW);
 }
 
-static void ToggleListArrows(struct PokenavList *list, bool32 invisible)
+static void ToggleListArrows(struct PokegearList *list, bool32 invisible)
 {
     if (invisible)
     {
@@ -881,7 +881,7 @@ static void ToggleListArrows(struct PokenavList *list, bool32 invisible)
 
 static void SpriteCB_RightArrow(struct Sprite *sprite)
 {
-    struct PokenavList *list = GetSubstructPtr(POKENAV_SUBSTRUCT_LIST);
+    struct PokegearList *list = GetSubstructPtr(POKEGEAR_SUBSTRUCT_LIST);
     sprite->y2 = list->windowState.selectedIndexOffset << 4;
 }
 
@@ -925,9 +925,9 @@ static void SpriteCB_UpArrow(struct Sprite *sprite)
     }
 }
 
-void PokenavList_ToggleVerticalArrows(bool32 invisible)
+void PokegearList_ToggleVerticalArrows(bool32 invisible)
 {
-    struct PokenavList *list = GetSubstructPtr(POKENAV_SUBSTRUCT_LIST);
+    struct PokegearList *list = GetSubstructPtr(POKEGEAR_SUBSTRUCT_LIST);
     list->upArrow->sInvisible = invisible;
     list->downArrow->sInvisible = invisible;
 }
@@ -936,7 +936,7 @@ void PokenavList_ToggleVerticalArrows(bool32 invisible)
 #undef sOffset
 #undef sInvisible
 
-static void InitPokenavListWindowState(struct PokenavListWindowState *dst, const struct PokenavListTemplate *template)
+static void InitPokegearListWindowState(struct PokegearListWindowState *dst, const struct PokegearListTemplate *template)
 {
     dst->listPtr = template->list;
     dst->windowTopIndex = template->startIndex;
@@ -964,7 +964,7 @@ static void InitPokenavListWindowState(struct PokenavListWindowState *dst, const
     }
 }
 
-static bool32 CopyPokenavListMenuTemplate(struct PokenavList *dest, const struct BgTemplate *bgTemplate, const struct PokenavListTemplate *template, u32 tileOffset)
+static bool32 CopyPokegearListMenuTemplate(struct PokegearList *dest, const struct BgTemplate *bgTemplate, const struct PokegearListTemplate *template, u32 tileOffset)
 {
     struct WindowTemplate window;
 

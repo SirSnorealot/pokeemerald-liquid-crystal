@@ -29,7 +29,7 @@
 #include "naming_screen.h"
 #include "malloc.h"
 #include "mass_outbreak.h"
-#include "region_map.h"
+#include "region_map_lc.h"
 #include "decoration.h"
 #include "secret_base.h"
 #include "tv.h"

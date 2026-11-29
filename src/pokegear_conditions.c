@@ -15,14 +15,14 @@
 
 #define CONDITION_MONS_LOADED 3
 
-struct Pokenav_ConditionMenu
+struct Pokegear_ConditionMenu
 {
     u32 monPal[CONDITION_MONS_LOADED][0x20];
     u8 fill[0x180];
     u32 monPicGfx[CONDITION_MONS_LOADED][MON_PIC_SIZE];
     bool8 inSearchMode;
     s16 toLoadListIndex;
-    u32 (*callback)(struct Pokenav_ConditionMenu *);
+    u32 (*callback)(struct Pokegear_ConditionMenu *);
     u8 fill2[0x18];
     u8 locationText[CONDITION_MONS_LOADED][24];
     u8 nameText[CONDITION_MONS_LOADED][64];
@@ -38,18 +38,18 @@ struct Pokenav_ConditionMenu
 
 static void InitPartyConditionListParameters(void);
 static void InitSearchResultsConditionList(void);
-static u32 HandleConditionMenuInput(struct Pokenav_ConditionMenu *);
-static u32 GetConditionReturnCallback(struct Pokenav_ConditionMenu *);
-static u32 OpenMarkingsMenu(struct Pokenav_ConditionMenu *);
-static u8 ConditionGraphHandleDpadInput(struct Pokenav_ConditionMenu *);
+static u32 HandleConditionMenuInput(struct Pokegear_ConditionMenu *);
+static u32 GetConditionReturnCallback(struct Pokegear_ConditionMenu *);
+static u32 OpenMarkingsMenu(struct Pokegear_ConditionMenu *);
+static u8 ConditionGraphHandleDpadInput(struct Pokegear_ConditionMenu *);
 static u8 SwitchConditionSummaryIndex(bool8);
 static void CopyMonNameGenderLocation(s16, u8);
 static void GetMonConditionGraphData(s16, u8);
 static void ConditionGraphDrawMonPic(s16, u8);
 
-bool32 PokenavCallback_Init_ConditionGraph_Party(void)
+bool32 PokegearCallback_Init_ConditionGraph_Party(void)
 {
-    struct Pokenav_ConditionMenu *menu = AllocSubstruct(POKENAV_SUBSTRUCT_CONDITION_GRAPH_MENU, sizeof(struct Pokenav_ConditionMenu));
+    struct Pokegear_ConditionMenu *menu = AllocSubstruct(POKEGEAR_SUBSTRUCT_CONDITION_GRAPH_MENU, sizeof(struct Pokegear_ConditionMenu));
 
     if (menu == NULL)
         return FALSE;
@@ -61,9 +61,9 @@ bool32 PokenavCallback_Init_ConditionGraph_Party(void)
     return TRUE;
 }
 
-bool32 PokenavCallback_Init_ConditionGraph_Search(void)
+bool32 PokegearCallback_Init_ConditionGraph_Search(void)
 {
-    struct Pokenav_ConditionMenu *menu = AllocSubstruct(POKENAV_SUBSTRUCT_CONDITION_GRAPH_MENU, sizeof(struct Pokenav_ConditionMenu));
+    struct Pokegear_ConditionMenu *menu = AllocSubstruct(POKEGEAR_SUBSTRUCT_CONDITION_GRAPH_MENU, sizeof(struct Pokegear_ConditionMenu));
 
     if (menu == NULL)
         return FALSE;
@@ -77,14 +77,14 @@ bool32 PokenavCallback_Init_ConditionGraph_Search(void)
 
 u32 GetConditionGraphMenuCallback(void)
 {
-    struct Pokenav_ConditionMenu *menu = GetSubstructPtr(POKENAV_SUBSTRUCT_CONDITION_GRAPH_MENU);
+    struct Pokegear_ConditionMenu *menu = GetSubstructPtr(POKEGEAR_SUBSTRUCT_CONDITION_GRAPH_MENU);
 
     return menu->callback(menu);
 }
 
-static u32 HandleConditionMenuInput(struct Pokenav_ConditionMenu *menu)
+static u32 HandleConditionMenuInput(struct Pokegear_ConditionMenu *menu)
 {
-    struct PokenavMonList *monListPtr = GetSubstructPtr(POKENAV_SUBSTRUCT_MON_LIST);
+    struct PokegearMonList *monListPtr = GetSubstructPtr(POKEGEAR_SUBSTRUCT_MON_LIST);
     u32 ret = ConditionGraphHandleDpadInput(menu);
 
     if (ret == CONDITION_FUNC_NONE)
@@ -121,16 +121,16 @@ static u32 HandleConditionMenuInput(struct Pokenav_ConditionMenu *menu)
     return ret;
 }
 
-static u32 OpenMarkingsMenu(struct Pokenav_ConditionMenu *menu)
+static u32 OpenMarkingsMenu(struct Pokegear_ConditionMenu *menu)
 {
-    struct PokenavMonList *monListPtr;
+    struct PokegearMonList *monListPtr;
     u8 markings;
     u32 ret = CONDITION_FUNC_NONE, boxId, monId;
 
     if (!HandleMonMarkingsMenuInput())
     {
         menu->monMarks[menu->loadId] = GetMonMarkingsData();
-        monListPtr = GetSubstructPtr(POKENAV_SUBSTRUCT_MON_LIST);
+        monListPtr = GetSubstructPtr(POKEGEAR_SUBSTRUCT_MON_LIST);
         boxId = monListPtr->monData[monListPtr->currIndex].boxId;
         monId = monListPtr->monData[monListPtr->currIndex].monId;
         markings = menu->monMarks[menu->loadId];
@@ -147,26 +147,26 @@ static u32 OpenMarkingsMenu(struct Pokenav_ConditionMenu *menu)
     return ret;
 }
 
-static u32 GetConditionReturnCallback(struct Pokenav_ConditionMenu *menu)
+static u32 GetConditionReturnCallback(struct Pokegear_ConditionMenu *menu)
 {
     if (!menu->inSearchMode)
-        return POKENAV_CONDITION_MENU;
+        return POKEGEAR_CONDITION_MENU;
     else
-        return POKENAV_RETURN_CONDITION_SEARCH;
+        return POKEGEAR_RETURN_CONDITION_SEARCH;
 }
 
 void FreeConditionGraphMenuSubstruct1(void)
 {
-    struct Pokenav_ConditionMenu *menu = GetSubstructPtr(POKENAV_SUBSTRUCT_CONDITION_GRAPH_MENU);
+    struct Pokegear_ConditionMenu *menu = GetSubstructPtr(POKEGEAR_SUBSTRUCT_CONDITION_GRAPH_MENU);
     if (!menu->inSearchMode)
-        FreePokenavSubstruct(POKENAV_SUBSTRUCT_MON_LIST);
+        FreePokegearSubstruct(POKEGEAR_SUBSTRUCT_MON_LIST);
 
-    FreePokenavSubstruct(POKENAV_SUBSTRUCT_CONDITION_GRAPH_MENU);
+    FreePokegearSubstruct(POKEGEAR_SUBSTRUCT_CONDITION_GRAPH_MENU);
 }
 
-static u8 ConditionGraphHandleDpadInput(struct Pokenav_ConditionMenu *menu)
+static u8 ConditionGraphHandleDpadInput(struct Pokegear_ConditionMenu *menu)
 {
-    struct PokenavMonList *monListPtr = GetSubstructPtr(POKENAV_SUBSTRUCT_MON_LIST);
+    struct PokegearMonList *monListPtr = GetSubstructPtr(POKEGEAR_SUBSTRUCT_MON_LIST);
     u8 ret = CONDITION_FUNC_NONE;
 
     if (JOY_HELD(DPAD_UP))
@@ -195,8 +195,8 @@ static u8 SwitchConditionSummaryIndex(u8 moveUp)
 {
     u16 newLoadId;
     bool8 wasNotLastMon, isNotLastMon;
-    struct Pokenav_ConditionMenu *menu = GetSubstructPtr(POKENAV_SUBSTRUCT_CONDITION_GRAPH_MENU);
-    struct PokenavMonList *monListPtr = GetSubstructPtr(POKENAV_SUBSTRUCT_MON_LIST);
+    struct Pokegear_ConditionMenu *menu = GetSubstructPtr(POKEGEAR_SUBSTRUCT_CONDITION_GRAPH_MENU);
+    struct PokegearMonList *monListPtr = GetSubstructPtr(POKEGEAR_SUBSTRUCT_MON_LIST);
 
     newLoadId = (moveUp) ? menu->nextLoadIdUp : menu->nextLoadIdDown;
     ConditionGraph_SetNewPositions(&menu->graph, menu->graph.savedPositions[menu->loadId], menu->graph.savedPositions[newLoadId]);
@@ -235,8 +235,8 @@ static u8 SwitchConditionSummaryIndex(u8 moveUp)
 bool32 LoadConditionGraphMenuGfx(void)
 {
     s32 var;
-    struct Pokenav_ConditionMenu *menu = GetSubstructPtr(POKENAV_SUBSTRUCT_CONDITION_GRAPH_MENU);
-    struct PokenavMonList *monListPtr = GetSubstructPtr(POKENAV_SUBSTRUCT_MON_LIST);
+    struct Pokegear_ConditionMenu *menu = GetSubstructPtr(POKEGEAR_SUBSTRUCT_CONDITION_GRAPH_MENU);
+    struct PokegearMonList *monListPtr = GetSubstructPtr(POKEGEAR_SUBSTRUCT_MON_LIST);
 
     switch (menu->state)
     {
@@ -302,7 +302,7 @@ bool32 LoadConditionGraphMenuGfx(void)
 
 bool32 LoadNextConditionMenuMonData(u8 mode)
 {
-    struct Pokenav_ConditionMenu *menu = GetSubstructPtr(POKENAV_SUBSTRUCT_CONDITION_GRAPH_MENU);
+    struct Pokegear_ConditionMenu *menu = GetSubstructPtr(POKEGEAR_SUBSTRUCT_CONDITION_GRAPH_MENU);
 
     switch (mode)
     {
@@ -338,7 +338,7 @@ static u8 *CopyConditionMonNameGender(u8 *str, u16 listId, bool8 skipPadding)
     enum Species species;
     struct BoxPokemon *boxMon;
     u8 *txtPtr, *str_;
-    struct PokenavMonList *monListPtr = GetSubstructPtr(POKENAV_SUBSTRUCT_MON_LIST);
+    struct PokegearMonList *monListPtr = GetSubstructPtr(POKEGEAR_SUBSTRUCT_MON_LIST);
 
     boxId = monListPtr->monData[listId].boxId;
     monId = monListPtr->monData[listId].monId;
@@ -430,8 +430,8 @@ static u8 *CopyConditionMonNameGender(u8 *str, u16 listId, bool8 skipPadding)
 static void CopyMonNameGenderLocation(s16 listId, u8 loadId)
 {
     u16 boxId;
-    struct Pokenav_ConditionMenu *menu = GetSubstructPtr(POKENAV_SUBSTRUCT_CONDITION_GRAPH_MENU);
-    struct PokenavMonList *monListPtr = GetSubstructPtr(POKENAV_SUBSTRUCT_MON_LIST);
+    struct Pokegear_ConditionMenu *menu = GetSubstructPtr(POKEGEAR_SUBSTRUCT_CONDITION_GRAPH_MENU);
+    struct PokegearMonList *monListPtr = GetSubstructPtr(POKEGEAR_SUBSTRUCT_MON_LIST);
 
     if (listId != (IsConditionMenuSearchMode() ? monListPtr->listCount : monListPtr->listCount - 1))
     {
@@ -466,8 +466,8 @@ static void CopyMonNameGenderLocation(s16 listId, u8 loadId)
 static void InitPartyConditionListParameters(void)
 {
     u16 i, count;
-    struct Pokenav_ConditionMenu *menu = GetSubstructPtr(POKENAV_SUBSTRUCT_CONDITION_GRAPH_MENU);
-    struct PokenavMonList *monListPtr = AllocSubstruct(POKENAV_SUBSTRUCT_MON_LIST, sizeof(struct PokenavMonList));
+    struct Pokegear_ConditionMenu *menu = GetSubstructPtr(POKEGEAR_SUBSTRUCT_CONDITION_GRAPH_MENU);
+    struct PokegearMonList *monListPtr = AllocSubstruct(POKEGEAR_SUBSTRUCT_MON_LIST, sizeof(struct PokegearMonList));
 
     menu->inSearchMode = FALSE;
     for (i = 0, count = 0; i < CalculatePlayerPartyCount(); i++)
@@ -491,7 +491,7 @@ static void InitPartyConditionListParameters(void)
 
 static void InitSearchResultsConditionList(void)
 {
-    struct Pokenav_ConditionMenu *menu = GetSubstructPtr(POKENAV_SUBSTRUCT_CONDITION_GRAPH_MENU);
+    struct Pokegear_ConditionMenu *menu = GetSubstructPtr(POKEGEAR_SUBSTRUCT_CONDITION_GRAPH_MENU);
     menu->inSearchMode = TRUE;
     menu->state = 0;
 }
@@ -499,8 +499,8 @@ static void InitSearchResultsConditionList(void)
 static void GetMonConditionGraphData(s16 listId, u8 loadId)
 {
     u16 boxId, monId, i;
-    struct Pokenav_ConditionMenu *menu = GetSubstructPtr(POKENAV_SUBSTRUCT_CONDITION_GRAPH_MENU);
-    struct PokenavMonList *monListPtr = GetSubstructPtr(POKENAV_SUBSTRUCT_MON_LIST);
+    struct Pokegear_ConditionMenu *menu = GetSubstructPtr(POKEGEAR_SUBSTRUCT_CONDITION_GRAPH_MENU);
+    struct PokegearMonList *monListPtr = GetSubstructPtr(POKEGEAR_SUBSTRUCT_MON_LIST);
 
     if (listId != (IsConditionMenuSearchMode() ? monListPtr->listCount : monListPtr->listCount - 1))
     {
@@ -529,8 +529,8 @@ static void GetMonConditionGraphData(s16 listId, u8 loadId)
 
 static void ConditionGraphDrawMonPic(s16 listId, u8 loadId)
 {
-    struct Pokenav_ConditionMenu *menu = GetSubstructPtr(POKENAV_SUBSTRUCT_CONDITION_GRAPH_MENU);
-    struct PokenavMonList *monListPtr = GetSubstructPtr(POKENAV_SUBSTRUCT_MON_LIST);
+    struct Pokegear_ConditionMenu *menu = GetSubstructPtr(POKEGEAR_SUBSTRUCT_CONDITION_GRAPH_MENU);
+    struct PokegearMonList *monListPtr = GetSubstructPtr(POKEGEAR_SUBSTRUCT_MON_LIST);
 
     if (listId == (IsConditionMenuSearchMode() ? monListPtr->listCount : monListPtr->listCount - 1))
         return;
@@ -547,61 +547,61 @@ static void ConditionGraphDrawMonPic(s16 listId, u8 loadId)
 
 u16 GetMonListCount(void)
 {
-    struct PokenavMonList *monListPtr = GetSubstructPtr(POKENAV_SUBSTRUCT_MON_LIST);
+    struct PokegearMonList *monListPtr = GetSubstructPtr(POKEGEAR_SUBSTRUCT_MON_LIST);
     return monListPtr->listCount;
 }
 
 u16 GetConditionGraphCurrentListIndex(void)
 {
-    struct PokenavMonList *monListPtr = GetSubstructPtr(POKENAV_SUBSTRUCT_MON_LIST);
+    struct PokegearMonList *monListPtr = GetSubstructPtr(POKEGEAR_SUBSTRUCT_MON_LIST);
     return monListPtr->currIndex;
 }
 
 struct ConditionGraph *GetConditionGraphPtr(void)
 {
-    struct Pokenav_ConditionMenu *menu = GetSubstructPtr(POKENAV_SUBSTRUCT_CONDITION_GRAPH_MENU);
+    struct Pokegear_ConditionMenu *menu = GetSubstructPtr(POKEGEAR_SUBSTRUCT_CONDITION_GRAPH_MENU);
     return &menu->graph;
 }
 
 u8 GetConditionGraphMenuCurrentLoadIndex(void)
 {
-    struct Pokenav_ConditionMenu *menu = GetSubstructPtr(POKENAV_SUBSTRUCT_CONDITION_GRAPH_MENU);
+    struct Pokegear_ConditionMenu *menu = GetSubstructPtr(POKEGEAR_SUBSTRUCT_CONDITION_GRAPH_MENU);
     return menu->loadId;
 }
 
 void *GetConditionMonPicGfx(u8 loadId)
 {
-    struct Pokenav_ConditionMenu *menu = GetSubstructPtr(POKENAV_SUBSTRUCT_CONDITION_GRAPH_MENU);
+    struct Pokegear_ConditionMenu *menu = GetSubstructPtr(POKEGEAR_SUBSTRUCT_CONDITION_GRAPH_MENU);
     return menu->monPicGfx[loadId];
 }
 
 void *GetConditionMonPal(u8 loadId)
 {
-    struct Pokenav_ConditionMenu *menu = GetSubstructPtr(POKENAV_SUBSTRUCT_CONDITION_GRAPH_MENU);
+    struct Pokegear_ConditionMenu *menu = GetSubstructPtr(POKEGEAR_SUBSTRUCT_CONDITION_GRAPH_MENU);
     return menu->monPal[loadId];
 }
 
 u8 *GetConditionMonNameText(u8 loadId)
 {
-    struct Pokenav_ConditionMenu *menu = GetSubstructPtr(POKENAV_SUBSTRUCT_CONDITION_GRAPH_MENU);
+    struct Pokegear_ConditionMenu *menu = GetSubstructPtr(POKEGEAR_SUBSTRUCT_CONDITION_GRAPH_MENU);
     return menu->nameText[loadId];
 }
 
 u8 *GetConditionMonLocationText(u8 loadId)
 {
-    struct Pokenav_ConditionMenu *menu = GetSubstructPtr(POKENAV_SUBSTRUCT_CONDITION_GRAPH_MENU);
+    struct Pokegear_ConditionMenu *menu = GetSubstructPtr(POKEGEAR_SUBSTRUCT_CONDITION_GRAPH_MENU);
     return menu->locationText[loadId];
 }
 
 u16 GetConditionMonDataBuffer(void)
 {
-    struct PokenavMonList *monListPtr = GetSubstructPtr(POKENAV_SUBSTRUCT_MON_LIST);
+    struct PokegearMonList *monListPtr = GetSubstructPtr(POKEGEAR_SUBSTRUCT_MON_LIST);
     return monListPtr->monData[monListPtr->currIndex].data;
 }
 
 bool32 IsConditionMenuSearchMode(void)
 {
-    struct Pokenav_ConditionMenu *menu = GetSubstructPtr(POKENAV_SUBSTRUCT_CONDITION_GRAPH_MENU);
+    struct Pokegear_ConditionMenu *menu = GetSubstructPtr(POKEGEAR_SUBSTRUCT_CONDITION_GRAPH_MENU);
     if (menu->inSearchMode == TRUE)
         return TRUE;
     else
@@ -611,7 +611,7 @@ bool32 IsConditionMenuSearchMode(void)
 // Markings are only shown in search mode
 u8 TryGetMonMarkId(void)
 {
-    struct Pokenav_ConditionMenu *menu = GetSubstructPtr(POKENAV_SUBSTRUCT_CONDITION_GRAPH_MENU);
+    struct Pokegear_ConditionMenu *menu = GetSubstructPtr(POKEGEAR_SUBSTRUCT_CONDITION_GRAPH_MENU);
     if (menu->inSearchMode == TRUE)
         return menu->monMarks[menu->loadId];
     else
@@ -620,6 +620,6 @@ u8 TryGetMonMarkId(void)
 
 u8 GetNumConditionMonSparkles(void)
 {
-    struct Pokenav_ConditionMenu *menu = GetSubstructPtr(POKENAV_SUBSTRUCT_CONDITION_GRAPH_MENU);
+    struct Pokegear_ConditionMenu *menu = GetSubstructPtr(POKEGEAR_SUBSTRUCT_CONDITION_GRAPH_MENU);
     return menu->numSparkles[menu->loadId];
 }

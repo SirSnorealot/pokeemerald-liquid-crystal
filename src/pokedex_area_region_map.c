@@ -6,7 +6,7 @@
 #include "palette.h"
 #include "pokedex_area_region_map.h"
 #include "regions.h"
-#include "region_map.h"
+#include "region_map_lc.h"
 
 #define POKEDEX_AREA_MAP_BG 3
 

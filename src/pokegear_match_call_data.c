@@ -5,7 +5,7 @@
 #include "string_util.h"
 #include "battle.h"
 #include "gym_leader_rematch.h"
-#include "match_call.h"
+#include "match_call_lc.h"
 #include "pokegear.h"
 #include "strings.h"
 #include "constants/region_map_sections.h"
@@ -184,8 +184,8 @@ static const struct MatchCallStructNPC sMrStoneMatchCallHeader =
     .desc = COMPOUND_STRING("DEVON PRES"),
     .name = COMPOUND_STRING("MR. STONE"),
     .textData = (const match_call_text_data_t[]) {
-        { MatchCall_Text_MrStone1,  ALWAYS_AVAILABLE,                    FLAG_ENABLE_MR_STONE_POKENAV },
-        { MatchCall_Text_MrStone2,  FLAG_ENABLE_MR_STONE_POKENAV,        NO_FLAG_TO_SET },
+        { MatchCall_Text_MrStone1,  ALWAYS_AVAILABLE,                    FLAG_ENABLE_MR_STONE_POKEGEAR },
+        { MatchCall_Text_MrStone2,  FLAG_ENABLE_MR_STONE_POKEGEAR,        NO_FLAG_TO_SET },
         { MatchCall_Text_MrStone3,  FLAG_DELIVERED_STEVEN_LETTER,        NO_FLAG_TO_SET },
         { MatchCall_Text_MrStone4,  FLAG_RECEIVED_EXP_SHARE,             NO_FLAG_TO_SET },
         { MatchCall_Text_MrStone5,  FLAG_RECEIVED_HM_STRENGTH,           NO_FLAG_TO_SET },
@@ -256,7 +256,7 @@ static const struct MatchCallStructNPC sStevenMatchCallHeader =
 {
     .type = MC_TYPE_NPC,
     .mapSec = MAPSEC_NONE,
-    .flag = FLAG_REGISTERED_STEVEN_POKENAV,
+    .flag = FLAG_REGISTERED_STEVEN_POKEGEAR,
     .desc = COMPOUND_STRING("HARD AS ROCK"),
     .name = COMPOUND_STRING("STEVEN"),
     .textData = (const match_call_text_data_t[]) {

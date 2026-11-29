@@ -3,6 +3,8 @@
 
 #include "bg.h"
 
+#if IS_FRLG
+
 // Exported type declarations
 #define MAP_NAME_LENGTH 16
 
@@ -143,5 +145,7 @@ void SetFlyDestination(struct RegionMap* regionMap);
 
 extern const struct RegionMapLocation gRegionMapEntries[];
 extern const struct RegionMapInfo gRegionMapInfos[];
+
+#endif // !IS_FRLG
 
 #endif //GUARD_REGION_MAP_H

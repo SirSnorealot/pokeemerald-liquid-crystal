@@ -338,7 +338,8 @@
 #define FLAG_HAS_MATCH_CALL                  0x12F
 //#define FLAG_ADDED_MATCH_CALL_TO_POKENAV     0x130
 #define FLAG_ADDED_MAP_TO_POKEGEAR           0x130
-#define FLAG_REGISTERED_STEVEN_POKENAV       0x131
+//#define FLAG_REGISTERED_STEVEN_POKENAV       0x131
+#define FLAG_REGISTERED_STEVEN_POKEGEAR      0x131
 #define FLAG_ENABLE_NORMAN_MATCH_CALL        0x132
 #define FLAG_STEVEN_GUIDES_TO_CAVE_OF_ORIGIN 0x133 // Set after you follow Steven to the entrance of the Cave of Origin.
 #define FLAG_MET_ARCHIE_SOOTOPOLIS           0x134
@@ -381,7 +382,8 @@
 #define FLAG_ENTERED_CONTEST                 0x155
 #define FLAG_MET_SLATEPORT_FANCLUB_CHAIRMAN  0x156
 #define FLAG_MET_BATTLE_FRONTIER_GAMBLER     0x157
-#define FLAG_ENABLE_MR_STONE_POKENAV         0x158
+//#define FLAG_ENABLE_MR_STONE_POKENAV         0x158
+#define FLAG_ENABLE_MR_STONE_POKEGEAR        0x158
 #define FLAG_NURSE_MENTIONS_GOLD_CARD        0x159
 #define FLAG_MET_FRONTIER_BEAUTY_MOVE_TUTOR  0x15A
 #define FLAG_MET_FRONTIER_SWIMMER_MOVE_TUTOR 0x15B
@@ -389,7 +391,7 @@
 // Flags for whether a rematchable trainer has been registered in the player's Match Call.
 // Most are used implicitly by adding their REMATCH_* id to TRAINER_REGISTERED_FLAGS_START.
 // Some Match Call entries (like those for gym leaders, Wally, and all non-trainer NPCs like Prof. Birch)
-// have their own separate flag that needs to be set to be enabled; see src/pokenav_match_call_data.c
+// have their own separate flag that needs to be set to be enabled; see src/pokegear_match_call_data.c
 #define TRAINER_REGISTERED_FLAGS_START       0x15C
 #define FLAG_REGISTERED_ROSE                 (TRAINER_REGISTERED_FLAGS_START + REMATCH_ROSE)
 #define FLAG_REGISTERED_ANDRES               (TRAINER_REGISTERED_FLAGS_START + REMATCH_ANDRES)

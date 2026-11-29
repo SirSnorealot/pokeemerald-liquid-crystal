@@ -11,7 +11,7 @@
 #include "menu.h"
 #include "overworld.h"
 #include "palette.h"
-#include "region_map.h"
+#include "region_map_lc.h"
 #include "script.h"
 #include "string_util.h"
 #include "constants/region_map_sections.h"

@@ -23,7 +23,7 @@
 #include "follower_npc.h"
 #include "item_menu.h"
 #include "link.h"
-#include "match_call.h"
+#include "match_call_lc.h"
 #include "metatile_behavior.h"
 #include "overworld.h"
 #include "pokemon.h"

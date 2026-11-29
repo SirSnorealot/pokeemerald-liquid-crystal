@@ -1978,31 +1978,31 @@ extern const u16 gBerryPalette_Kee[];
 extern const u16 gBerryPalette_Maranga[];
 
 //PokéNav
-extern const u16 gPokenavCondition_Pal[];
-extern const u32 gPokenavCondition_Gfx[];
-extern const u32 gPokenavCondition_Tilemap[];
-extern const u16 gPokenavOptions_Tilemap[];
-extern const u32 gPokenavOptions_Gfx[];
-extern const u16 gPokenavOptions_Pal[];
-extern const u16 gPokenavLeftHeader_Pal[];
-extern const u16 gPokenavHeader_Pal[];
-extern const u32 gPokenavHeader_Gfx[];
-extern const u32 gPokenavHeader_Tilemap[];
-extern const u32 gPokenavLeftHeaderHoennMap_Gfx[];
-extern const u32 gPokenavLeftHeaderMainMenu_Gfx[];
-extern const u32 gPokenavLeftHeaderCondition_Gfx[];
-extern const u32 gPokenavLeftHeaderRibbons_Gfx[];
-extern const u32 gPokenavLeftHeaderMatchCall_Gfx[];
-extern const u32 gPokenavLeftHeaderParty_Gfx[];
-extern const u32 gPokenavLeftHeaderSearch_Gfx[];
-extern const u32 gPokenavLeftHeaderCool_Gfx[];
-extern const u32 gPokenavLeftHeaderBeauty_Gfx[];
-extern const u32 gPokenavLeftHeaderCute_Gfx[];
-extern const u32 gPokenavLeftHeaderSmart_Gfx[];
-extern const u32 gPokenavLeftHeaderTough_Gfx[];
-extern const u16 gPokenavRibbonsSummaryBg_Pal[];
-extern const u32 gPokenavRibbonsSummaryBg_Gfx[];
-extern const u32 gPokenavRibbonsSummaryBg_Tilemap[];
+extern const u16 gPokegearCondition_Pal[];
+extern const u32 gPokegearCondition_Gfx[];
+extern const u32 gPokegearCondition_Tilemap[];
+extern const u16 gPokegearOptions_Tilemap[];
+extern const u32 gPokegearOptions_Gfx[];
+extern const u16 gPokegearOptions_Pal[];
+extern const u16 gPokegearLeftHeader_Pal[];
+extern const u16 gPokegearHeader_Pal[];
+extern const u32 gPokegearHeader_Gfx[];
+extern const u32 gPokegearHeader_Tilemap[];
+extern const u32 gPokegearLeftHeaderHoennMap_Gfx[];
+extern const u32 gPokegearLeftHeaderMainMenu_Gfx[];
+extern const u32 gPokegearLeftHeaderCondition_Gfx[];
+extern const u32 gPokegearLeftHeaderRibbons_Gfx[];
+extern const u32 gPokegearLeftHeaderMatchCall_Gfx[];
+extern const u32 gPokegearLeftHeaderParty_Gfx[];
+extern const u32 gPokegearLeftHeaderSearch_Gfx[];
+extern const u32 gPokegearLeftHeaderCool_Gfx[];
+extern const u32 gPokegearLeftHeaderBeauty_Gfx[];
+extern const u32 gPokegearLeftHeaderCute_Gfx[];
+extern const u32 gPokegearLeftHeaderSmart_Gfx[];
+extern const u32 gPokegearLeftHeaderTough_Gfx[];
+extern const u16 gPokegearRibbonsSummaryBg_Pal[];
+extern const u32 gPokegearRibbonsSummaryBg_Gfx[];
+extern const u32 gPokegearRibbonsSummaryBg_Tilemap[];
 
 extern const u32 gSummaryScreen_Gfx[];
 extern const u16 gSummaryScreen_Pal[];
@@ -3364,8 +3364,8 @@ extern const u32 gUnionRoomChat_Keyboard_Tilemap[];
 extern const u32 gUnionRoomChat_RButtonLabels[];
 
 // Use Pokeblock
-extern const u8 gPokenavConditionCancel_Gfx[];
-extern const u16 gPokenavConditionCancel_Pal[];
+extern const u8 gPokegearConditionCancel_Gfx[];
+extern const u16 gPokegearConditionCancel_Pal[];
 extern const u8 gUsePokeblockUpDown_Gfx[];
 extern const u16 gUsePokeblockUpDown_Pal[];
 extern const u16 gUsePokeblockCondition_Pal[];
@@ -3376,11 +3376,11 @@ extern const u16 gBerryCrush_Crusher_Pal[];
 extern const u32 gBerryCrush_TextWindows_Tilemap[];
 
 // PokéNav
-extern const u32 gPokenavMessageBox_Gfx[];
-extern const u32 gPokenavMessageBox_Tilemap[];
-extern const u16 gPokenavMessageBox_Pal[];
-extern const u32 gPokenavOptions_Gfx[];
-extern const u16 gPokenavOptions_Pal[];
+extern const u32 gPokegearMessageBox_Gfx[];
+extern const u32 gPokegearMessageBox_Tilemap[];
+extern const u16 gPokegearMessageBox_Pal[];
+extern const u32 gPokegearOptions_Gfx[];
+extern const u16 gPokegearOptions_Pal[];
 
 // Battle Factory Screen
 extern const u16 gFrontierFactoryMenu_Gfx[34 * TILE_SIZE_4BPP / 2];

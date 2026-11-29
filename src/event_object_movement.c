@@ -31,7 +31,7 @@
 #include "pokemon.h"
 #include "pokeball.h"
 #include "random.h"
-#include "region_map.h"
+#include "region_map_lc.h"
 #include "rtc.h"
 #include "script.h"
 #include "sound.h"

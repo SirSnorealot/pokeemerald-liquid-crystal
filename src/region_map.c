@@ -29,6 +29,8 @@
 #include "constants/rgb.h"
 #include "constants/weather.h"
 
+#if IS_FRLG
+
 /*
  *  This file handles region maps generally, and the map used when selecting a fly destination.
  *  Specific features of other region map uses are handled elsewhere
@@ -2529,3 +2531,5 @@ void SetFlyDestination(struct RegionMap* regionMap)
     else
         SetWarpDestinationToMapWarp(sMapHealLocations[regionMap->mapSecId][0], sMapHealLocations[regionMap->mapSecId][1], WARP_ID_NONE);
 }
+
+#endif // !IS_FRLG

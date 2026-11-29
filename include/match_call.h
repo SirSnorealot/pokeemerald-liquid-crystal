@@ -1,6 +1,8 @@
 #ifndef GUARD_MATCH_CALL_H
 #define GUARD_MATCH_CALL_H
 
+#if IS_FRLG
+
 enum {
     MATCH_CALL_TYPE_NON_TRAINER,
     MATCH_CALL_TYPE_TRAINER,
@@ -24,5 +26,7 @@ void RedrawMatchCallTextBoxBorder(void);
 bool32 GetActiveTrainerRematches(u32 matchCallId);
 void SetActiveTrainerRematches(u32 matchCallId, u32 value);
 void SetTrainerRematchStepCounter(u32 value);
+
+#endif // !IS_FRLG
 
 #endif //GUARD_MATCH_CALL_H

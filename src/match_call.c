@@ -35,6 +35,8 @@
 #include "constants/songs.h"
 #include "constants/trainers.h"
 
+#if IS_FRLG
+
 // In this file only the values normally associated with Battle Pike and Factory are swapped.
 // Note that this is *not* a bug, because they are properly swapped consistently in this file.
 // There would only be an issue if anything in this file interacted with something expecting
@@ -2021,3 +2023,5 @@ void SetActiveTrainerRematches(u32 matchCallId, u32 value)
     gSaveBlock1Ptr->trainerRematches[matchCallId] = value;
 #endif
 }
+
+#endif // !IS_FRLG

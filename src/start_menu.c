@@ -727,7 +727,7 @@ static bool8 StartMenuPokeGearCallback(void)
         PlayRainStoppingSoundEffect();
         RemoveExtraStartMenuWindows();
         CleanupOverworldWindowsAndTilemaps();
-        SetMainCallback2(CB2_InitPokeNav);  // Display PokéNav
+        SetMainCallback2(CB2_InitPokeGear);  // Display PokéNav
 
         return TRUE;
     }

@@ -488,7 +488,7 @@ gSpecials::
 	def_special ShowFrontierGamblerLookingMessage
 	def_special ShowFrontierGamblerGoMessage
 	def_special Script_DoRayquazaScene, waitstate=1
-	def_special OpenPokenavForTutorial, waitstate=1
+	def_special OpenPokegearForTutorial, waitstate=1
 	def_special ScriptMenu_CreateStartMenuForPokenavTutorial, waitstate=1
 	def_special CountPlayerTrainerStars
 	def_special BufferBattleFrontierTutorMoveName

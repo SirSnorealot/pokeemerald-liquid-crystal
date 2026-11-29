@@ -113,8 +113,8 @@
 #define SE_ORB                      107 // SE_TAMA
 #define SE_DEX_SCROLL               108 // SE_Z_SCROLL
 #define SE_DEX_PAGE                 109 // SE_Z_PAGE
-#define SE_POKENAV_ON               110 // SE_PN_ON
-#define SE_POKENAV_OFF              111 // SE_PN_OFF
+#define SE_POKEGEAR_ON              110 // SE_PN_ON
+#define SE_POKEGEAR_OFF             111 // SE_PN_OFF
 #define SE_DEX_SEARCH               112 // SE_Z_SEARCH
 #define SE_EGG_HATCH                113 // SE_TAMAGO
 #define SE_BALL_TRAY_ENTER          114 // SE_TB_START
@@ -269,8 +269,8 @@
 #define SE_RG_POKE_JUMP_SUCCESS     261 // SE_RG_EXCELLENT
 #define SE_RG_POKE_JUMP_FAILURE     262 // SE_RG_NAWAMISS
 // New Emerald SFX
-#define SE_POKENAV_CALL             263 // SE_TOREEYE
-#define SE_POKENAV_HANG_UP          264 // SE_TOREOFF
+#define SE_POKEGEAR_CALL            263 // SE_TOREEYE
+#define SE_POKEGEAR_HANG_UP         264 // SE_TOREOFF
 #define SE_ARENA_TIMEUP1            265 // SE_HANTEI1
 #define SE_ARENA_TIMEUP2            266 // SE_HANTEI2
 #define SE_PIKE_CURTAIN_CLOSE       267 // SE_CURTAIN

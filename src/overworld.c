@@ -42,7 +42,7 @@
 #include "m4a.h"
 #include "map_name_popup.h"
 #include "map_preview_screen.h"
-#include "match_call.h"
+#include "match_call_lc.h"
 #include "menu.h"
 #include "metatile_behavior.h"
 #include "mirage_tower.h"

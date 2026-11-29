@@ -35,7 +35,7 @@
 #include "pokemon_icon.h"
 #include "pokemon_summary_screen.h"
 #include "random.h"
-#include "region_map.h"
+#include "region_map_lc.h"
 #include "rtc.h"
 #include "scanline_effect.h"
 #include "script.h"
@@ -473,7 +473,7 @@ static void AddSearchWindowText(enum Species species, u8 proximity, u8 searchLev
 
     if (proximity <= SNEAKING_PROXIMITY)
     {
-        PlaySE(SE_POKENAV_ON);
+        PlaySE(SE_POKEGEAR_ON);
         // move
         if (searchLevel > 1 && sDexNavSearchDataPtr->moves[0])
         {
@@ -2329,7 +2329,7 @@ static void Task_DexNavMain(u8 taskId)
 
     if (JOY_NEW(B_BUTTON))
     {
-        PlaySE(SE_POKENAV_OFF);
+        PlaySE(SE_POKEGEAR_OFF);
         BeginNormalPaletteFade(0xFFFFFFFF, 0, 0, 16, RGB_BLACK);
         task->func = Task_DexNavFadeAndExit;
     }

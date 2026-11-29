@@ -5,12 +5,12 @@
 #include "dma3.h"
 #include "international_string_util.h"
 #include "main.h"
-#include "match_call.h"
+#include "match_call_lc.h"
 #include "menu.h"
 #include "overworld.h"
 #include "palette.h"
 #include "pokegear.h"
-#include "region_map.h"
+#include "region_map_lc.h"
 #include "sound.h"
 #include "sprite.h"
 #include "string_util.h"
@@ -29,7 +29,7 @@
 #define PALTAG_CURSOR 12
 #define PALTAG_TRAINER_PIC 13
 
-struct Pokenav_MatchCallGfx
+struct Pokegear_MatchCallGfx
 {
     bool32 (*isTaskActiveCB)(void);
     u32 loopTaskId;
@@ -58,32 +58,32 @@ static u32 LoopedTask_OpenMatchCall(s32);
 static void CreateMatchCallList(void);
 static void DestroyMatchCallList(void);
 static void FreeMatchCallSprites(void);
-static void LoadCallWindowAndFade(struct Pokenav_MatchCallGfx *);
-static void DrawMatchCallLeftColumnWindows(struct Pokenav_MatchCallGfx *);
-static void UpdateMatchCallInfoBox(struct Pokenav_MatchCallGfx *);
-static void PrintMatchCallLocation(struct Pokenav_MatchCallGfx *, int);
+static void LoadCallWindowAndFade(struct Pokegear_MatchCallGfx *);
+static void DrawMatchCallLeftColumnWindows(struct Pokegear_MatchCallGfx *);
+static void UpdateMatchCallInfoBox(struct Pokegear_MatchCallGfx *);
+static void PrintMatchCallLocation(struct Pokegear_MatchCallGfx *, int);
 static void AllocMatchCallSprites(void);
 static void SetPokeballIconsFlashing(bool32);
-static void PrintMatchCallSelectionOptions(struct Pokenav_MatchCallGfx *);
-static bool32 ShowOptionsCursor(struct Pokenav_MatchCallGfx *);
-static void UpdateCursorGfxPos(struct Pokenav_MatchCallGfx *, int);
-static bool32 IsDma3ManagerBusyWithBgCopy1(struct Pokenav_MatchCallGfx *);
-static void UpdateWindowsReturnToTrainerList(struct Pokenav_MatchCallGfx *);
-static void DrawMsgBoxForMatchCallMsg(struct Pokenav_MatchCallGfx *);
-static bool32 IsDma3ManagerBusyWithBgCopy2(struct Pokenav_MatchCallGfx *);
-static void PrintCallingDots(struct Pokenav_MatchCallGfx *);
-static bool32 WaitForCallingDotsText(struct Pokenav_MatchCallGfx *);
-static void PrintMatchCallMessage(struct Pokenav_MatchCallGfx *);
-static bool32 WaitForMatchCallMessageText(struct Pokenav_MatchCallGfx *);
-static void DrawMsgBoxForCloseByMsg(struct Pokenav_MatchCallGfx *);
-static void PrintTrainerIsCloseBy(struct Pokenav_MatchCallGfx *);
-static bool32 WaitForTrainerIsCloseByText(struct Pokenav_MatchCallGfx *);
-static void EraseCallMessageBox(struct Pokenav_MatchCallGfx *);
-static bool32 WaitForCallMessageBoxErase(struct Pokenav_MatchCallGfx *);
-static void UpdateWindowsToShowCheckPage(struct Pokenav_MatchCallGfx *);
-static void LoadCheckPageTrainerPic(struct Pokenav_MatchCallGfx *);
-static bool32 WaitForTrainerPic(struct Pokenav_MatchCallGfx *);
-static void TrainerPicSlideOffscreen(struct Pokenav_MatchCallGfx *);
+static void PrintMatchCallSelectionOptions(struct Pokegear_MatchCallGfx *);
+static bool32 ShowOptionsCursor(struct Pokegear_MatchCallGfx *);
+static void UpdateCursorGfxPos(struct Pokegear_MatchCallGfx *, int);
+static bool32 IsDma3ManagerBusyWithBgCopy1(struct Pokegear_MatchCallGfx *);
+static void UpdateWindowsReturnToTrainerList(struct Pokegear_MatchCallGfx *);
+static void DrawMsgBoxForMatchCallMsg(struct Pokegear_MatchCallGfx *);
+static bool32 IsDma3ManagerBusyWithBgCopy2(struct Pokegear_MatchCallGfx *);
+static void PrintCallingDots(struct Pokegear_MatchCallGfx *);
+static bool32 WaitForCallingDotsText(struct Pokegear_MatchCallGfx *);
+static void PrintMatchCallMessage(struct Pokegear_MatchCallGfx *);
+static bool32 WaitForMatchCallMessageText(struct Pokegear_MatchCallGfx *);
+static void DrawMsgBoxForCloseByMsg(struct Pokegear_MatchCallGfx *);
+static void PrintTrainerIsCloseBy(struct Pokegear_MatchCallGfx *);
+static bool32 WaitForTrainerIsCloseByText(struct Pokegear_MatchCallGfx *);
+static void EraseCallMessageBox(struct Pokegear_MatchCallGfx *);
+static bool32 WaitForCallMessageBoxErase(struct Pokegear_MatchCallGfx *);
+static void UpdateWindowsToShowCheckPage(struct Pokegear_MatchCallGfx *);
+static void LoadCheckPageTrainerPic(struct Pokegear_MatchCallGfx *);
+static bool32 WaitForTrainerPic(struct Pokegear_MatchCallGfx *);
+static void TrainerPicSlideOffscreen(struct Pokegear_MatchCallGfx *);
 static void Task_FlashPokeballIcons(u8);
 static void TryDrawRematchPokeballIcon(u16, u32, u32);
 static void PrintNumberRegisteredLabel(u16);
@@ -92,8 +92,8 @@ static void PrintNumberOfBattlesLabel(u16);
 static void PrintNumberOfBattles(u16);
 static void PrintMatchCallInfoLabel(u16, const u8 *, int);
 static void PrintMatchCallInfoNumber(u16, const u8 *, int);
-static void CreateOptionsCursorSprite(struct Pokenav_MatchCallGfx *, int);
-static void CloseMatchCallSelectOptionsWindow(struct Pokenav_MatchCallGfx *);
+static void CreateOptionsCursorSprite(struct Pokegear_MatchCallGfx *, int);
+static void CloseMatchCallSelectOptionsWindow(struct Pokegear_MatchCallGfx *);
 static struct Sprite *CreateTrainerPicSprite(void);
 static void SpriteCB_TrainerPicSlideOnscreen(struct Sprite *);
 static void SpriteCB_TrainerPicSlideOffscreen(struct Sprite *);
@@ -114,15 +114,15 @@ static u32 ShowCheckPageDown(s32);
 static u32 ExitCheckPage(s32);
 static u32 ExitMatchCall(s32);
 
-static const u16 sMatchCallUI_Pal[] = INCGFX_U16("graphics/pokenav/match_call/ui.png", ".gbapal");
-static const u32 sMatchCallUI_Gfx[] = INCGFX_U32("graphics/pokenav/match_call/ui.png", ".4bpp.smol", "-num_tiles 13 -Wnum_tiles");
-static const u32 sMatchCallUI_Tilemap[] = INCGFX_U32("graphics/pokenav/match_call/ui.bin", ".smolTM");
-static const u16 sOptionsCursor_Pal[] = INCGFX_U16("graphics/pokenav/match_call/options_cursor.png", ".gbapal");
-static const u32 sOptionsCursor_Gfx[] = INCGFX_U32("graphics/pokenav/match_call/options_cursor.png", ".4bpp.smol");
-static const u16 sCallWindow_Pal[] = INCGFX_U16("graphics/pokenav/match_call/call_window.pal", ".gbapal");
-static const u16 sListWindow_Pal[] = INCGFX_U16("graphics/pokenav/match_call/list_window.pal", ".gbapal");
-static const u16 sPokeball_Pal[] = INCGFX_U16("graphics/pokenav/match_call/pokeball.pal", ".gbapal");
-static const u32 sPokeball_Gfx[] = INCGFX_U32("graphics/pokenav/match_call/pokeball.png", ".4bpp.smol");
+static const u16 sMatchCallUI_Pal[] = INCGFX_U16("graphics/pokegear/match_call/ui.png", ".gbapal");
+static const u32 sMatchCallUI_Gfx[] = INCGFX_U32("graphics/pokegear/match_call/ui.png", ".4bpp.smol", "-num_tiles 13 -Wnum_tiles");
+static const u32 sMatchCallUI_Tilemap[] = INCGFX_U32("graphics/pokegear/match_call/ui.bin", ".smolTM");
+static const u16 sOptionsCursor_Pal[] = INCGFX_U16("graphics/pokegear/match_call/options_cursor.png", ".gbapal");
+static const u32 sOptionsCursor_Gfx[] = INCGFX_U32("graphics/pokegear/match_call/options_cursor.png", ".4bpp.smol");
+static const u16 sCallWindow_Pal[] = INCGFX_U16("graphics/pokegear/match_call/call_window.pal", ".gbapal");
+static const u16 sListWindow_Pal[] = INCGFX_U16("graphics/pokegear/match_call/list_window.pal", ".gbapal");
+static const u16 sPokeball_Pal[] = INCGFX_U16("graphics/pokegear/match_call/pokeball.pal", ".gbapal");
+static const u32 sPokeball_Gfx[] = INCGFX_U32("graphics/pokegear/match_call/pokeball.png", ".4bpp.smol");
 
 static const u8 gText_NumberRegistered[] = _("No. registered");
 static const u8 gText_NumberOfBattles[] = _("No. of battles");
@@ -162,22 +162,22 @@ static const struct BgTemplate sMatchCallBgTemplates[3] =
 
 static const LoopedTask sMatchCallLoopTaskFuncs[] =
 {
-    [POKENAV_MC_FUNC_NONE]                = NULL,
-    [POKENAV_MC_FUNC_DOWN]                = MatchCallListCursorDown,
-    [POKENAV_MC_FUNC_UP]                  = MatchCallListCursorUp,
-    [POKENAV_MC_FUNC_PG_DOWN]             = MatchCallListPageDown,
-    [POKENAV_MC_FUNC_PG_UP]               = MatchCallListPageUp,
-    [POKENAV_MC_FUNC_SELECT]              = SelectMatchCallEntry,
-    [POKENAV_MC_FUNC_MOVE_OPTIONS_CURSOR] = MoveMatchCallOptionsCursor,
-    [POKENAV_MC_FUNC_CANCEL]              = CancelMatchCallSelection,
-    [POKENAV_MC_FUNC_CALL_MSG]            = DoMatchCallMessage,
-    [POKENAV_MC_FUNC_NEARBY_MSG]          = DoTrainerCloseByMessage,
-    [POKENAV_MC_FUNC_EXIT_CALL]           = CloseMatchCallMessage,
-    [POKENAV_MC_FUNC_SHOW_CHECK_PAGE]     = ShowCheckPage,
-    [POKENAV_MC_FUNC_CHECK_PAGE_UP]       = ShowCheckPageUp,
-    [POKENAV_MC_FUNC_CHECK_PAGE_DOWN]     = ShowCheckPageDown,
-    [POKENAV_MC_FUNC_EXIT_CHECK_PAGE]     = ExitCheckPage,
-    [POKENAV_MC_FUNC_EXIT]                = ExitMatchCall
+    [POKEGEAR_MC_FUNC_NONE]                = NULL,
+    [POKEGEAR_MC_FUNC_DOWN]                = MatchCallListCursorDown,
+    [POKEGEAR_MC_FUNC_UP]                  = MatchCallListCursorUp,
+    [POKEGEAR_MC_FUNC_PG_DOWN]             = MatchCallListPageDown,
+    [POKEGEAR_MC_FUNC_PG_UP]               = MatchCallListPageUp,
+    [POKEGEAR_MC_FUNC_SELECT]              = SelectMatchCallEntry,
+    [POKEGEAR_MC_FUNC_MOVE_OPTIONS_CURSOR] = MoveMatchCallOptionsCursor,
+    [POKEGEAR_MC_FUNC_CANCEL]              = CancelMatchCallSelection,
+    [POKEGEAR_MC_FUNC_CALL_MSG]            = DoMatchCallMessage,
+    [POKEGEAR_MC_FUNC_NEARBY_MSG]          = DoTrainerCloseByMessage,
+    [POKEGEAR_MC_FUNC_EXIT_CALL]           = CloseMatchCallMessage,
+    [POKEGEAR_MC_FUNC_SHOW_CHECK_PAGE]     = ShowCheckPage,
+    [POKEGEAR_MC_FUNC_CHECK_PAGE_UP]       = ShowCheckPageUp,
+    [POKEGEAR_MC_FUNC_CHECK_PAGE_DOWN]     = ShowCheckPageDown,
+    [POKEGEAR_MC_FUNC_EXIT_CHECK_PAGE]     = ExitCheckPage,
+    [POKEGEAR_MC_FUNC_EXIT]                = ExitMatchCall
 };
 
 static const struct WindowTemplate sMatchCallLocationWindowTemplate =
@@ -278,7 +278,7 @@ static const struct SpriteTemplate sTrainerPicSpriteTemplate =
 
 bool32 OpenMatchCall(void)
 {
-    struct Pokenav_MatchCallGfx *gfx = AllocSubstruct(POKENAV_SUBSTRUCT_MATCH_CALL_OPEN, sizeof(struct Pokenav_MatchCallGfx));
+    struct Pokegear_MatchCallGfx *gfx = AllocSubstruct(POKEGEAR_SUBSTRUCT_MATCH_CALL_OPEN, sizeof(struct Pokegear_MatchCallGfx));
     if (!gfx)
         return FALSE;
 
@@ -290,37 +290,37 @@ bool32 OpenMatchCall(void)
 
 void CreateMatchCallLoopedTask(s32 index)
 {
-    struct Pokenav_MatchCallGfx *gfx = GetSubstructPtr(POKENAV_SUBSTRUCT_MATCH_CALL_OPEN);
+    struct Pokegear_MatchCallGfx *gfx = GetSubstructPtr(POKEGEAR_SUBSTRUCT_MATCH_CALL_OPEN);
     gfx->loopTaskId = CreateLoopedTask(sMatchCallLoopTaskFuncs[index], 1);
     gfx->isTaskActiveCB = GetCurrentLoopedTaskActive;
 }
 
 bool32 IsMatchCallLoopedTaskActive(void)
 {
-    struct Pokenav_MatchCallGfx *gfx = GetSubstructPtr(POKENAV_SUBSTRUCT_MATCH_CALL_OPEN);
+    struct Pokegear_MatchCallGfx *gfx = GetSubstructPtr(POKEGEAR_SUBSTRUCT_MATCH_CALL_OPEN);
     return gfx->isTaskActiveCB();
 }
 
 void FreeMatchCallSubstruct2(void)
 {
-    struct Pokenav_MatchCallGfx *gfx = GetSubstructPtr(POKENAV_SUBSTRUCT_MATCH_CALL_OPEN);
+    struct Pokegear_MatchCallGfx *gfx = GetSubstructPtr(POKEGEAR_SUBSTRUCT_MATCH_CALL_OPEN);
     FreeMatchCallSprites();
     DestroyMatchCallList();
     RemoveWindow(gfx->infoBoxWindowId);
     RemoveWindow(gfx->locWindowId);
     RemoveWindow(gfx->msgBoxWindowId);
-    FreePokenavSubstruct(POKENAV_SUBSTRUCT_MATCH_CALL_OPEN);
+    FreePokegearSubstruct(POKEGEAR_SUBSTRUCT_MATCH_CALL_OPEN);
 }
 
 static bool32 GetCurrentLoopedTaskActive(void)
 {
-    struct Pokenav_MatchCallGfx *gfx = GetSubstructPtr(POKENAV_SUBSTRUCT_MATCH_CALL_OPEN);
+    struct Pokegear_MatchCallGfx *gfx = GetSubstructPtr(POKEGEAR_SUBSTRUCT_MATCH_CALL_OPEN);
     return IsLoopedTaskActive(gfx->loopTaskId);
 }
 
 static u32 LoopedTask_OpenMatchCall(s32 state)
 {
-    struct Pokenav_MatchCallGfx *gfx = GetSubstructPtr(POKENAV_SUBSTRUCT_MATCH_CALL_OPEN);
+    struct Pokegear_MatchCallGfx *gfx = GetSubstructPtr(POKEGEAR_SUBSTRUCT_MATCH_CALL_OPEN);
     switch (state)
     {
     case 0:
@@ -360,7 +360,7 @@ static u32 LoopedTask_OpenMatchCall(s32 state)
         CreateMatchCallList();
         return LT_INC_AND_PAUSE;
     case 4:
-        if (IsCreatePokenavListTaskActive())
+        if (IsCreatePokegearListTaskActive())
             return LT_PAUSE;
 
         DrawMatchCallLeftColumnWindows(gfx);
@@ -377,8 +377,8 @@ static u32 LoopedTask_OpenMatchCall(s32 state)
         ShowBg(1);
         AllocMatchCallSprites();
         LoadLeftHeaderGfxForIndex(3);
-        ShowLeftHeaderGfx(POKENAV_GFX_MATCH_CALL_MENU, TRUE, FALSE);
-        PokenavFadeScreen(POKENAV_FADE_FROM_BLACK);
+        ShowLeftHeaderGfx(POKEGEAR_GFX_MATCH_CALL_MENU, TRUE, FALSE);
+        PokegearFadeScreen(POKEGEAR_FADE_FROM_BLACK);
         return LT_INC_AND_PAUSE;
     case 7:
         if (IsPaletteFadeActive() || AreLeftHeaderSpritesMoving())
@@ -393,11 +393,11 @@ static u32 LoopedTask_OpenMatchCall(s32 state)
 
 static u32 MatchCallListCursorDown(s32 state)
 {
-    struct Pokenav_MatchCallGfx *gfx = GetSubstructPtr(POKENAV_SUBSTRUCT_MATCH_CALL_OPEN);
+    struct Pokegear_MatchCallGfx *gfx = GetSubstructPtr(POKEGEAR_SUBSTRUCT_MATCH_CALL_OPEN);
     switch (state)
     {
     case 0:
-        switch (PokenavList_MoveCursorDown())
+        switch (PokegearList_MoveCursorDown())
         {
         case 0:
             break;
@@ -412,7 +412,7 @@ static u32 MatchCallListCursorDown(s32 state)
         }
         break;
     case 1:
-        if (PokenavList_IsMoveWindowTaskActive())
+        if (PokegearList_IsMoveWindowTaskActive())
             return LT_PAUSE;
 
         PrintMatchCallLocation(gfx, 0);
@@ -430,11 +430,11 @@ static u32 MatchCallListCursorDown(s32 state)
 
 static u32 MatchCallListCursorUp(s32 state)
 {
-    struct Pokenav_MatchCallGfx *gfx = GetSubstructPtr(POKENAV_SUBSTRUCT_MATCH_CALL_OPEN);
+    struct Pokegear_MatchCallGfx *gfx = GetSubstructPtr(POKEGEAR_SUBSTRUCT_MATCH_CALL_OPEN);
     switch (state)
     {
     case 0:
-        switch (PokenavList_MoveCursorUp())
+        switch (PokegearList_MoveCursorUp())
         {
         case 0:
             break;
@@ -449,7 +449,7 @@ static u32 MatchCallListCursorUp(s32 state)
         }
         break;
     case 1:
-        if (PokenavList_IsMoveWindowTaskActive())
+        if (PokegearList_IsMoveWindowTaskActive())
             return LT_PAUSE;
 
         PrintMatchCallLocation(gfx, 0);
@@ -467,11 +467,11 @@ static u32 MatchCallListCursorUp(s32 state)
 
 static u32 MatchCallListPageDown(s32 state)
 {
-    struct Pokenav_MatchCallGfx *gfx = GetSubstructPtr(POKENAV_SUBSTRUCT_MATCH_CALL_OPEN);
+    struct Pokegear_MatchCallGfx *gfx = GetSubstructPtr(POKEGEAR_SUBSTRUCT_MATCH_CALL_OPEN);
     switch (state)
     {
     case 0:
-        switch (PokenavList_PageDown())
+        switch (PokegearList_PageDown())
         {
         case 0:
             break;
@@ -486,7 +486,7 @@ static u32 MatchCallListPageDown(s32 state)
         }
         break;
     case 1:
-        if (PokenavList_IsMoveWindowTaskActive())
+        if (PokegearList_IsMoveWindowTaskActive())
             return LT_PAUSE;
 
         PrintMatchCallLocation(gfx, 0);
@@ -504,11 +504,11 @@ static u32 MatchCallListPageDown(s32 state)
 
 static u32 MatchCallListPageUp(s32 state)
 {
-    struct Pokenav_MatchCallGfx *gfx = GetSubstructPtr(POKENAV_SUBSTRUCT_MATCH_CALL_OPEN);
+    struct Pokegear_MatchCallGfx *gfx = GetSubstructPtr(POKEGEAR_SUBSTRUCT_MATCH_CALL_OPEN);
     switch (state)
     {
     case 0:
-        switch (PokenavList_PageUp())
+        switch (PokegearList_PageUp())
         {
         case 0:
             break;
@@ -523,7 +523,7 @@ static u32 MatchCallListPageUp(s32 state)
         }
         break;
     case 1:
-        if (PokenavList_IsMoveWindowTaskActive())
+        if (PokegearList_IsMoveWindowTaskActive())
             return LT_PAUSE;
 
         PrintMatchCallLocation(gfx, 0);
@@ -541,7 +541,7 @@ static u32 MatchCallListPageUp(s32 state)
 
 static u32 SelectMatchCallEntry(s32 state)
 {
-    struct Pokenav_MatchCallGfx *gfx = GetSubstructPtr(POKENAV_SUBSTRUCT_MATCH_CALL_OPEN);
+    struct Pokegear_MatchCallGfx *gfx = GetSubstructPtr(POKEGEAR_SUBSTRUCT_MATCH_CALL_OPEN);
     switch (state)
     {
     case 0:
@@ -560,11 +560,11 @@ static u32 SelectMatchCallEntry(s32 state)
 
 static u32 MoveMatchCallOptionsCursor(s32 state)
 {
-    struct Pokenav_MatchCallGfx *gfx;
+    struct Pokegear_MatchCallGfx *gfx;
     u16 cursorPos;
 
     PlaySE(SE_SELECT);
-    gfx = GetSubstructPtr(POKENAV_SUBSTRUCT_MATCH_CALL_OPEN);
+    gfx = GetSubstructPtr(POKEGEAR_SUBSTRUCT_MATCH_CALL_OPEN);
     cursorPos = GetMatchCallOptionCursorPos();
     UpdateCursorGfxPos(gfx, cursorPos);
     return LT_FINISH;
@@ -572,7 +572,7 @@ static u32 MoveMatchCallOptionsCursor(s32 state)
 
 static u32 CancelMatchCallSelection(s32 state)
 {
-    struct Pokenav_MatchCallGfx *gfx = GetSubstructPtr(POKENAV_SUBSTRUCT_MATCH_CALL_OPEN);
+    struct Pokegear_MatchCallGfx *gfx = GetSubstructPtr(POKEGEAR_SUBSTRUCT_MATCH_CALL_OPEN);
     switch (state)
     {
     case 0:
@@ -591,11 +591,11 @@ static u32 CancelMatchCallSelection(s32 state)
 
 static u32 DoMatchCallMessage(s32 state)
 {
-    struct Pokenav_MatchCallGfx *gfx = GetSubstructPtr(POKENAV_SUBSTRUCT_MATCH_CALL_OPEN);
+    struct Pokegear_MatchCallGfx *gfx = GetSubstructPtr(POKEGEAR_SUBSTRUCT_MATCH_CALL_OPEN);
     switch (state)
     {
     case 0:
-        PokenavList_ToggleVerticalArrows(TRUE);
+        PokegearList_ToggleVerticalArrows(TRUE);
         DrawMsgBoxForMatchCallMsg(gfx);
         return LT_INC_AND_PAUSE;
     case 1:
@@ -603,7 +603,7 @@ static u32 DoMatchCallMessage(s32 state)
             return LT_PAUSE;
 
         PrintCallingDots(gfx);
-        PlaySE(SE_POKENAV_CALL);
+        PlaySE(SE_POKEGEAR_CALL);
         gfx->skipHangUpSE = FALSE;
         return LT_INC_AND_PAUSE;
     case 2:
@@ -623,13 +623,13 @@ static u32 DoMatchCallMessage(s32 state)
 
 static u32 DoTrainerCloseByMessage(s32 state)
 {
-    struct Pokenav_MatchCallGfx *gfx = GetSubstructPtr(POKENAV_SUBSTRUCT_MATCH_CALL_OPEN);
+    struct Pokegear_MatchCallGfx *gfx = GetSubstructPtr(POKEGEAR_SUBSTRUCT_MATCH_CALL_OPEN);
     switch (state)
     {
     case 0:
         PlaySE(SE_SELECT);
         DrawMsgBoxForCloseByMsg(gfx);
-        PokenavList_ToggleVerticalArrows(TRUE);
+        PokegearList_ToggleVerticalArrows(TRUE);
         gfx->skipHangUpSE = TRUE;
         return LT_INC_AND_PAUSE;
     case 1:
@@ -649,14 +649,14 @@ static u32 DoTrainerCloseByMessage(s32 state)
 
 static u32 CloseMatchCallMessage(s32 state)
 {
-    struct Pokenav_MatchCallGfx *gfx = GetSubstructPtr(POKENAV_SUBSTRUCT_MATCH_CALL_OPEN);
+    struct Pokegear_MatchCallGfx *gfx = GetSubstructPtr(POKEGEAR_SUBSTRUCT_MATCH_CALL_OPEN);
     u32 result = LT_INC_AND_PAUSE;
 
     switch (state)
     {
     case 0:
         if (!gfx->skipHangUpSE)
-            PlaySE(SE_POKENAV_HANG_UP);
+            PlaySE(SE_POKEGEAR_HANG_UP);
 
         PlaySE(SE_SELECT);
         break;
@@ -687,12 +687,12 @@ static u32 CloseMatchCallMessage(s32 state)
             {
                 // This call was a new rematch request,
                 // add the Pokéball icon to their entry
-                PokenavList_DrawCurrentItemIcon();
+                PokegearList_DrawCurrentItemIcon();
                 result = LT_INC_AND_CONTINUE;
             }
             else
             {
-                PokenavList_ToggleVerticalArrows(FALSE);
+                PokegearList_ToggleVerticalArrows(FALSE);
                 result = LT_FINISH;
             }
         }
@@ -704,7 +704,7 @@ static u32 CloseMatchCallMessage(s32 state)
         }
         else
         {
-            PokenavList_ToggleVerticalArrows(FALSE);
+            PokegearList_ToggleVerticalArrows(FALSE);
             result = LT_FINISH;
         }
         break;
@@ -715,16 +715,16 @@ static u32 CloseMatchCallMessage(s32 state)
 
 static u32 ShowCheckPage(s32 state)
 {
-    struct Pokenav_MatchCallGfx *gfx = GetSubstructPtr(POKENAV_SUBSTRUCT_MATCH_CALL_OPEN);
+    struct Pokegear_MatchCallGfx *gfx = GetSubstructPtr(POKEGEAR_SUBSTRUCT_MATCH_CALL_OPEN);
     switch (state)
     {
     case 0:
         PlaySE(SE_SELECT);
-        PokenavList_EraseListForCheckPage();
+        PokegearList_EraseListForCheckPage();
         UpdateWindowsToShowCheckPage(gfx);
         return LT_INC_AND_PAUSE;
     case 1:
-        if (PokenavList_IsTaskActive() || IsDma3ManagerBusyWithBgCopy1(gfx))
+        if (PokegearList_IsTaskActive() || IsDma3ManagerBusyWithBgCopy1(gfx))
             return LT_PAUSE;
 
         PrintHelpBarText(HELPBAR_MC_CHECK_PAGE);
@@ -734,7 +734,7 @@ static u32 ShowCheckPage(s32 state)
         LoadCheckPageTrainerPic(gfx);
         return LT_INC_AND_PAUSE;
     case 3:
-        if (PokenavList_IsTaskActive() || WaitForTrainerPic(gfx) || WaitForHelpBar())
+        if (PokegearList_IsTaskActive() || WaitForTrainerPic(gfx) || WaitForHelpBar())
             return LT_PAUSE;
         break;
     }
@@ -746,11 +746,11 @@ static u32 ShowCheckPageDown(s32 state)
 {
     int topId;
     int delta;
-    struct Pokenav_MatchCallGfx *gfx = GetSubstructPtr(POKENAV_SUBSTRUCT_MATCH_CALL_OPEN);
+    struct Pokegear_MatchCallGfx *gfx = GetSubstructPtr(POKEGEAR_SUBSTRUCT_MATCH_CALL_OPEN);
     switch (state)
     {
     case 0:
-        topId = PokenavList_GetTopIndex();
+        topId = PokegearList_GetTopIndex();
         delta = GetIndexDeltaOfNextCheckPageDown(topId);
         if (delta)
         {
@@ -773,7 +773,7 @@ static u32 ShowCheckPageDown(s32 state)
         LoadCheckPageTrainerPic(gfx);
         return LT_INC_AND_PAUSE;
     case 4:
-        if (PokenavList_IsTaskActive() || WaitForTrainerPic(gfx))
+        if (PokegearList_IsTaskActive() || WaitForTrainerPic(gfx))
             return LT_PAUSE;
         break;
     }
@@ -783,16 +783,16 @@ static u32 ShowCheckPageDown(s32 state)
 
 static u32 ExitCheckPage(s32 state)
 {
-    struct Pokenav_MatchCallGfx *gfx = GetSubstructPtr(POKENAV_SUBSTRUCT_MATCH_CALL_OPEN);
+    struct Pokegear_MatchCallGfx *gfx = GetSubstructPtr(POKEGEAR_SUBSTRUCT_MATCH_CALL_OPEN);
     switch (state)
     {
     case 0:
         PlaySE(SE_SELECT);
         TrainerPicSlideOffscreen(gfx);
-        PokenavList_ReshowListFromCheckPage();
+        PokegearList_ReshowListFromCheckPage();
         return LT_INC_AND_PAUSE;
     case 1:
-        if (PokenavList_IsTaskActive() || WaitForTrainerPic(gfx))
+        if (PokegearList_IsTaskActive() || WaitForTrainerPic(gfx))
             return LT_PAUSE;
 
         PrintHelpBarText(HELPBAR_MC_TRAINER_LIST);
@@ -811,11 +811,11 @@ static u32 ShowCheckPageUp(s32 state)
 {
     int topId;
     int delta;
-    struct Pokenav_MatchCallGfx *gfx = GetSubstructPtr(POKENAV_SUBSTRUCT_MATCH_CALL_OPEN);
+    struct Pokegear_MatchCallGfx *gfx = GetSubstructPtr(POKEGEAR_SUBSTRUCT_MATCH_CALL_OPEN);
     switch (state)
     {
     case 0:
-        topId = PokenavList_GetTopIndex();
+        topId = PokegearList_GetTopIndex();
         delta = GetIndexDeltaOfNextCheckPageUp(topId);
         if (delta)
         {
@@ -838,7 +838,7 @@ static u32 ShowCheckPageUp(s32 state)
         LoadCheckPageTrainerPic(gfx);
         return LT_INC_AND_PAUSE;
     case 4:
-        if (PokenavList_IsTaskActive() || WaitForTrainerPic(gfx))
+        if (PokegearList_IsTaskActive() || WaitForTrainerPic(gfx))
             return LT_PAUSE;
         break;
     }
@@ -853,7 +853,7 @@ static u32 ExitMatchCall(s32 state)
     case 0:
         PlaySE(SE_SELECT);
         SetPokeballIconsFlashing(FALSE);
-        PokenavFadeScreen(POKENAV_FADE_TO_BLACK);
+        PokegearFadeScreen(POKEGEAR_FADE_TO_BLACK);
         SlideMenuHeaderDown();
         return LT_INC_AND_PAUSE;
     case 1:
@@ -869,10 +869,10 @@ static u32 ExitMatchCall(s32 state)
 
 static void CreateMatchCallList(void)
 {
-    struct PokenavListTemplate template;
-    template.list = (struct PokenavListItem *)GetMatchCallList();
+    struct PokegearListTemplate template;
+    template.list = (struct PokegearListItem *)GetMatchCallList();
     template.count = GetNumberRegistered();
-    template.itemSize = sizeof(struct PokenavListItem);
+    template.itemSize = sizeof(struct PokegearListItem);
     template.startIndex = 0;
     template.item_X = 13;
     template.windowWidth = 16;
@@ -880,15 +880,15 @@ static void CreateMatchCallList(void)
     template.maxShowed = 8;
     template.fillValue = 3;
     template.fontId = FONT_NARROW;
-    template.bufferItemFunc = (PokenavListBufferItemFunc)BufferMatchCallNameAndDesc;
+    template.bufferItemFunc = (PokegearListBufferItemFunc)BufferMatchCallNameAndDesc;
     template.iconDrawFunc = TryDrawRematchPokeballIcon;
-    CreatePokenavList(&sMatchCallBgTemplates[2], &template, 2);
+    CreatePokegearList(&sMatchCallBgTemplates[2], &template, 2);
     CreateTask(Task_FlashPokeballIcons, 7);
 }
 
 static void DestroyMatchCallList(void)
 {
-    DestroyPokenavList();
+    DestroyPokegearList();
     DestroyTask(FindTaskIdByFunc(Task_FlashPokeballIcons));
 }
 
@@ -911,7 +911,7 @@ static void Task_FlashPokeballIcons(u8 taskId)
         tSinIdx += 4;
         tSinIdx &= 0x7F;
         tSinVal = gSineTable[tSinIdx] >> 4;
-        PokenavCopyPalette(sPokeball_Pal, &sPokeball_Pal[0x10], 0x10, 0x10, tSinVal, &gPlttBufferUnfaded[BG_PLTT_ID(5)]);
+        PokegearCopyPalette(sPokeball_Pal, &sPokeball_Pal[0x10], 0x10, 0x10, tSinVal, &gPlttBufferUnfaded[BG_PLTT_ID(5)]);
         if (!gPaletteFade.active)
             CpuCopy32(&gPlttBufferUnfaded[BG_PLTT_ID(5)], &gPlttBufferFaded[BG_PLTT_ID(5)], PLTT_SIZE_4BPP);
     }
@@ -953,7 +953,7 @@ void ClearRematchPokeballIcon(u16 windowId, u32 tileOffset)
     tilemap[0x20] = POKEBALL_ICON_EMPTY;
 }
 
-static void DrawMatchCallLeftColumnWindows(struct Pokenav_MatchCallGfx *gfx)
+static void DrawMatchCallLeftColumnWindows(struct Pokegear_MatchCallGfx *gfx)
 {
     gfx->locWindowId = AddWindow(&sMatchCallLocationWindowTemplate);
     gfx->infoBoxWindowId = AddWindow(&sMatchCallInfoBoxWindowTemplate);
@@ -964,7 +964,7 @@ static void DrawMatchCallLeftColumnWindows(struct Pokenav_MatchCallGfx *gfx)
     CopyWindowToVram(gfx->locWindowId, COPYWIN_MAP);
 }
 
-static void UpdateMatchCallInfoBox(struct Pokenav_MatchCallGfx *gfx)
+static void UpdateMatchCallInfoBox(struct Pokegear_MatchCallGfx *gfx)
 {
     FillWindowPixelBuffer(gfx->infoBoxWindowId, PIXEL_FILL(1));
     PrintNumberRegisteredLabel(gfx->infoBoxWindowId);
@@ -1015,11 +1015,11 @@ static void PrintMatchCallInfoNumber(u16 windowId, const u8 *str, int top)
     AddTextPrinterParameterized(windowId, FONT_NARROW, str, x, y, TEXT_SKIP_DRAW, NULL);
 }
 
-static void PrintMatchCallLocation(struct Pokenav_MatchCallGfx *gfx, int delta)
+static void PrintMatchCallLocation(struct Pokegear_MatchCallGfx *gfx, int delta)
 {
     u8 mapName[32];
     int x;
-    int index = PokenavList_GetSelectedIndex() + delta;
+    int index = PokegearList_GetSelectedIndex() + delta;
     mapsec_s32_t mapSec = GetMatchCallMapSec(index);
     if (mapSec != MAPSEC_NONE)
         GetMapName(mapName, mapSec, 0);
@@ -1031,7 +1031,7 @@ static void PrintMatchCallLocation(struct Pokenav_MatchCallGfx *gfx, int delta)
     AddTextPrinterParameterized(gfx->locWindowId, FONT_NARROW, mapName, x, 1, 0, NULL);
 }
 
-static void PrintMatchCallSelectionOptions(struct Pokenav_MatchCallGfx *gfx)
+static void PrintMatchCallSelectionOptions(struct Pokegear_MatchCallGfx *gfx)
 {
     u32 i;
 
@@ -1048,7 +1048,7 @@ static void PrintMatchCallSelectionOptions(struct Pokenav_MatchCallGfx *gfx)
     CopyWindowToVram(gfx->infoBoxWindowId, COPYWIN_GFX);
 }
 
-static bool32 ShowOptionsCursor(struct Pokenav_MatchCallGfx *gfx)
+static bool32 ShowOptionsCursor(struct Pokegear_MatchCallGfx *gfx)
 {
     if (!IsDma3ManagerBusyWithBgCopy())
     {
@@ -1059,32 +1059,32 @@ static bool32 ShowOptionsCursor(struct Pokenav_MatchCallGfx *gfx)
     return TRUE;
 }
 
-static void UpdateWindowsReturnToTrainerList(struct Pokenav_MatchCallGfx *gfx)
+static void UpdateWindowsReturnToTrainerList(struct Pokegear_MatchCallGfx *gfx)
 {
     CloseMatchCallSelectOptionsWindow(gfx);
     UpdateMatchCallInfoBox(gfx);
 }
 
-static bool32 IsDma3ManagerBusyWithBgCopy1(struct Pokenav_MatchCallGfx *gfx)
+static bool32 IsDma3ManagerBusyWithBgCopy1(struct Pokegear_MatchCallGfx *gfx)
 {
     return IsDma3ManagerBusyWithBgCopy();
 }
 
-static void UpdateWindowsToShowCheckPage(struct Pokenav_MatchCallGfx *gfx)
+static void UpdateWindowsToShowCheckPage(struct Pokegear_MatchCallGfx *gfx)
 {
     CloseMatchCallSelectOptionsWindow(gfx);
     FillWindowPixelBuffer(gfx->infoBoxWindowId, PIXEL_FILL(1));
     CopyWindowToVram(gfx->infoBoxWindowId, COPYWIN_GFX);
 }
 
-static void LoadCallWindowAndFade(struct Pokenav_MatchCallGfx *gfx)
+static void LoadCallWindowAndFade(struct Pokegear_MatchCallGfx *gfx)
 {
     gfx->msgBoxWindowId = AddWindow(&sCallMsgBoxWindowTemplate);
     LoadMatchCallWindowGfx(gfx->msgBoxWindowId, 1, 4);
     FadeToBlackExceptPrimary();
 }
 
-static void DrawMsgBoxForMatchCallMsg(struct Pokenav_MatchCallGfx *gfx)
+static void DrawMsgBoxForMatchCallMsg(struct Pokegear_MatchCallGfx *gfx)
 {
     struct Sprite *sprite;
     LoadMatchCallWindowGfx(gfx->msgBoxWindowId, 1, 4);
@@ -1092,13 +1092,13 @@ static void DrawMsgBoxForMatchCallMsg(struct Pokenav_MatchCallGfx *gfx)
     FillWindowPixelBuffer(gfx->msgBoxWindowId, PIXEL_FILL(1));
     PutWindowTilemap(gfx->msgBoxWindowId);
     CopyWindowToVram(gfx->msgBoxWindowId, COPYWIN_FULL);
-    sprite = GetSpinningPokenavSprite();
+    sprite = GetSpinningPokegearSprite();
     sprite->x = 24;
     sprite->y = 112;
     sprite->y2 = 0;
 }
 
-static void DrawMsgBoxForCloseByMsg(struct Pokenav_MatchCallGfx *gfx)
+static void DrawMsgBoxForCloseByMsg(struct Pokegear_MatchCallGfx *gfx)
 {
     LoadUserWindowBorderGfx(gfx->msgBoxWindowId, 1, BG_PLTT_ID(4));
     DrawTextBorderOuter(gfx->msgBoxWindowId, 1, 4);
@@ -1107,42 +1107,42 @@ static void DrawMsgBoxForCloseByMsg(struct Pokenav_MatchCallGfx *gfx)
     CopyWindowToVram(gfx->msgBoxWindowId, COPYWIN_FULL);
 }
 
-static bool32 IsDma3ManagerBusyWithBgCopy2(struct Pokenav_MatchCallGfx *gfx)
+static bool32 IsDma3ManagerBusyWithBgCopy2(struct Pokegear_MatchCallGfx *gfx)
 {
     return IsDma3ManagerBusyWithBgCopy();
 }
 
-static void PrintCallingDots(struct Pokenav_MatchCallGfx *gfx)
+static void PrintCallingDots(struct Pokegear_MatchCallGfx *gfx)
 {
     AddTextPrinterParameterized(gfx->msgBoxWindowId, FONT_NORMAL, sText_CallingDots, 32, 1, 1, NULL);
 }
 
-static bool32 WaitForCallingDotsText(struct Pokenav_MatchCallGfx *gfx)
+static bool32 WaitForCallingDotsText(struct Pokegear_MatchCallGfx *gfx)
 {
     RunTextPrinters();
     return IsTextPrinterActiveOnWindow(gfx->msgBoxWindowId);
 }
 
-static void PrintTrainerIsCloseBy(struct Pokenav_MatchCallGfx *gfx)
+static void PrintTrainerIsCloseBy(struct Pokegear_MatchCallGfx *gfx)
 {
     AddTextPrinterParameterized(gfx->msgBoxWindowId, FONT_NORMAL, gText_TrainerCloseBy, 0, 1, 1, NULL);
 }
 
-static bool32 WaitForTrainerIsCloseByText(struct Pokenav_MatchCallGfx *gfx)
+static bool32 WaitForTrainerIsCloseByText(struct Pokegear_MatchCallGfx *gfx)
 {
     RunTextPrinters();
     return IsTextPrinterActiveOnWindow(gfx->msgBoxWindowId);
 }
 
-static void PrintMatchCallMessage(struct Pokenav_MatchCallGfx *gfx)
+static void PrintMatchCallMessage(struct Pokegear_MatchCallGfx *gfx)
 {
-    int index = PokenavList_GetSelectedIndex();
+    int index = PokegearList_GetSelectedIndex();
     const u8 *str = GetMatchCallMessageText(index, &gfx->newRematchRequest);
     u8 speed = GetPlayerTextSpeedDelay();
     AddTextPrinterParameterized(gfx->msgBoxWindowId, FONT_NORMAL, str, 32, 1, speed, NULL);
 }
 
-static bool32 WaitForMatchCallMessageText(struct Pokenav_MatchCallGfx *gfx)
+static bool32 WaitForMatchCallMessageText(struct Pokegear_MatchCallGfx *gfx)
 {
     if (JOY_HELD(A_BUTTON))
         gTextFlags.canABSpeedUpPrint = TRUE;
@@ -1153,14 +1153,14 @@ static bool32 WaitForMatchCallMessageText(struct Pokenav_MatchCallGfx *gfx)
     return IsTextPrinterActiveOnWindow(gfx->msgBoxWindowId);
 }
 
-static void EraseCallMessageBox(struct Pokenav_MatchCallGfx *gfx)
+static void EraseCallMessageBox(struct Pokegear_MatchCallGfx *gfx)
 {
-    HideSpinningPokenavSprite();
+    HideSpinningPokegearSprite();
     FillBgTilemapBufferRect_Palette0(1, 0, 0, 0, 32, 20);
     CopyBgTilemapBufferToVram(1);
 }
 
-static bool32 WaitForCallMessageBoxErase(struct Pokenav_MatchCallGfx *gfx)
+static bool32 WaitForCallMessageBoxErase(struct Pokegear_MatchCallGfx *gfx)
 {
     return IsDma3ManagerBusyWithBgCopy();
 }
@@ -1170,12 +1170,12 @@ static void AllocMatchCallSprites(void)
     int i;
     u8 paletteNum;
     struct SpriteSheet spriteSheet;
-    struct Pokenav_MatchCallGfx *gfx = GetSubstructPtr(POKENAV_SUBSTRUCT_MATCH_CALL_OPEN);
+    struct Pokegear_MatchCallGfx *gfx = GetSubstructPtr(POKEGEAR_SUBSTRUCT_MATCH_CALL_OPEN);
 
     // Load options cursor gfx
     for (i = 0; i < ARRAY_COUNT(sOptionsCursorSpriteSheets); i++)
         LoadCompressedSpriteSheet(&sOptionsCursorSpriteSheets[i]);
-    Pokenav_AllocAndLoadPalettes(sOptionsCursorSpritePalettes);
+    Pokegear_AllocAndLoadPalettes(sOptionsCursorSpritePalettes);
     gfx->optionsCursorSprite = NULL;
 
     // Load trainer pic gfx
@@ -1191,7 +1191,7 @@ static void AllocMatchCallSprites(void)
 
 static void FreeMatchCallSprites(void)
 {
-    struct Pokenav_MatchCallGfx *gfx = GetSubstructPtr(POKENAV_SUBSTRUCT_MATCH_CALL_OPEN);
+    struct Pokegear_MatchCallGfx *gfx = GetSubstructPtr(POKEGEAR_SUBSTRUCT_MATCH_CALL_OPEN);
     if (gfx->optionsCursorSprite)
         DestroySprite(gfx->optionsCursorSprite);
     if (gfx->trainerPicSprite)
@@ -1203,7 +1203,7 @@ static void FreeMatchCallSprites(void)
     FreeSpritePaletteByTag(PALTAG_TRAINER_PIC);
 }
 
-static void CreateOptionsCursorSprite(struct Pokenav_MatchCallGfx *gfx, int top)
+static void CreateOptionsCursorSprite(struct Pokegear_MatchCallGfx *gfx, int top)
 {
     if (!gfx->optionsCursorSprite)
     {
@@ -1213,13 +1213,13 @@ static void CreateOptionsCursorSprite(struct Pokenav_MatchCallGfx *gfx, int top)
     }
 }
 
-static void CloseMatchCallSelectOptionsWindow(struct Pokenav_MatchCallGfx *gfx)
+static void CloseMatchCallSelectOptionsWindow(struct Pokegear_MatchCallGfx *gfx)
 {
     DestroySprite(gfx->optionsCursorSprite);
     gfx->optionsCursorSprite = NULL;
 }
 
-static void UpdateCursorGfxPos(struct Pokenav_MatchCallGfx *gfx, int top)
+static void UpdateCursorGfxPos(struct Pokegear_MatchCallGfx *gfx, int top)
 {
     gfx->optionsCursorSprite->y2 = top * 16;
 }
@@ -1239,10 +1239,10 @@ static struct Sprite *CreateTrainerPicSprite(void)
     return &gSprites[spriteId];
 }
 
-static void LoadCheckPageTrainerPic(struct Pokenav_MatchCallGfx *gfx)
+static void LoadCheckPageTrainerPic(struct Pokegear_MatchCallGfx *gfx)
 {
     u16 cursor;
-    enum TrainerPicID trainerPic = GetMatchCallTrainerPic(PokenavList_GetSelectedIndex());
+    enum TrainerPicID trainerPic = GetMatchCallTrainerPic(PokegearList_GetSelectedIndex());
     if (trainerPic >= 0)
     {
         DecompressDataWithHeaderWram(GetTrainerFrontPicData(trainerPic), gfx->trainerPicGfx);
@@ -1255,12 +1255,12 @@ static void LoadCheckPageTrainerPic(struct Pokenav_MatchCallGfx *gfx)
     }
 }
 
-static void TrainerPicSlideOffscreen(struct Pokenav_MatchCallGfx *gfx)
+static void TrainerPicSlideOffscreen(struct Pokegear_MatchCallGfx *gfx)
 {
     gfx->trainerPicSprite->callback = SpriteCB_TrainerPicSlideOffscreen;
 }
 
-static bool32 WaitForTrainerPic(struct Pokenav_MatchCallGfx *gfx)
+static bool32 WaitForTrainerPic(struct Pokegear_MatchCallGfx *gfx)
 {
     return gfx->trainerPicSprite->callback != SpriteCallbackDummy;
 }

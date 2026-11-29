@@ -13,14 +13,14 @@
 #include "menu.h"
 #include "dma3.h"
 
-struct Pokenav_MainMenu
+struct Pokegear_MainMenu
 {
     void (*loopTask)(u32);
     u32 (*isLoopTaskActiveFunc)(void);
     u32 currentTaskId;
     u32 helpBarWindowId;
     u32 palettes;
-    struct Sprite *spinningPokenav;
+    struct Sprite *spinningPokegear;
     struct Sprite *leftHeaderSprites[2];
     struct Sprite *submenuLeftHeaderSprites[2];
     ALIGNED(4) u8 tilemapBuffer[BG_SCREEN_SIZE];
@@ -36,7 +36,7 @@ struct CompressedSpriteSheetNoSize
     u32 tag;
 };
 
-static void CleanupPokenavMainMenuResources(void);
+static void CleanupPokegearMainMenuResources(void);
 static void LoadLeftHeaderGfxForSubMenu(u32);
 static void LoadLeftHeaderGfxForMenu(u32);
 static void HideLeftHeaderSubmenuSprites(bool32);
@@ -45,20 +45,20 @@ static void ShowLeftHeaderSprites(u32, bool32);
 static void ShowLeftHeaderSubmenuSprites(u32, bool32);
 static void MoveLeftHeader(struct Sprite *, s32, s32, s32);
 static void SpriteCB_MoveLeftHeader(struct Sprite *);
-static void InitPokenavMainMenuResources(void);
+static void InitPokegearMainMenuResources(void);
 static void CreateLeftHeaderSprites(void);
 static void InitHelpBar(void);
 static u32 LoopedTask_SlideMenuHeaderUp(s32);
 static u32 LoopedTask_SlideMenuHeaderDown(s32);
 static void DrawHelpBar(u32);
-static void SpriteCB_SpinningPokenav(struct Sprite *);
-static u32 LoopedTask_InitPokenavMenu(s32);
+static void SpriteCB_SpinningPokegear(struct Sprite *);
+static u32 LoopedTask_InitPokegearMenu(s32);
 
-static const u16 sSpinningPokenav_Pal[] = INCGFX_U16("graphics/pokenav/nav_icon.png", ".gbapal");
-static const u32 sSpinningPokenav_Gfx[] = INCGFX_U32("graphics/pokenav/nav_icon.png", ".4bpp.smol");
-static const u32 sBlueLightCopy[] = INCGFX_U32("graphics/pokenav/blue_light.png", ".4bpp.smol"); // Unused copy of sMatchCallBlueLightTiles
+static const u16 sSpinningPokegear_Pal[] = INCGFX_U16("graphics/pokegear/nav_icon.png", ".gbapal");
+static const u32 sSpinningPokegear_Gfx[] = INCGFX_U32("graphics/pokegear/nav_icon.png", ".4bpp.smol");
+static const u32 sBlueLightCopy[] = INCGFX_U32("graphics/pokegear/blue_light.png", ".4bpp.smol"); // Unused copy of sMatchCallBlueLightTiles
 
-const struct BgTemplate gPokenavMainMenuBgTemplates[] =
+const struct BgTemplate gPokegearMainMenuBgTemplates[] =
 {
     {
         .bg = 0,
@@ -108,10 +108,10 @@ static const u8 sHelpBarTextColors[3] =
     TEXT_COLOR_RED, TEXT_COLOR_WHITE, TEXT_COLOR_DARK_GRAY
 };
 
-static const struct CompressedSpriteSheet sSpinningPokenavSpriteSheet[] =
+static const struct CompressedSpriteSheet sSpinningPokegearSpriteSheet[] =
 {
     {
-        .data = sSpinningPokenav_Gfx,
+        .data = sSpinningPokegear_Gfx,
         .size = 0x1000,
         .tag = 0,
     }
@@ -120,7 +120,7 @@ static const struct CompressedSpriteSheet sSpinningPokenavSpriteSheet[] =
 static const struct SpritePalette sSpinningNavgearPalettes[] =
 {
     {
-        .data = sSpinningPokenav_Pal,
+        .data = sSpinningPokegear_Pal,
         .tag = 0,
     },
     {}
@@ -128,78 +128,78 @@ static const struct SpritePalette sSpinningNavgearPalettes[] =
 
 static const struct CompressedSpriteSheet sMenuLeftHeaderSpriteSheet =
 {
-    .data = gPokenavLeftHeaderHoennMap_Gfx, // Hoenn map is the first of the headers listed
+    .data = gPokegearLeftHeaderHoennMap_Gfx, // Hoenn map is the first of the headers listed
     .size = 0xC00,
     .tag = 2
 };
 
 static const struct CompressedSpriteSheet sMenuLeftHeaderSpriteSheets[] =
 {
-    [POKENAV_GFX_MAIN_MENU] = {
-        .data = gPokenavLeftHeaderMainMenu_Gfx,
+    [POKEGEAR_GFX_MAIN_MENU] = {
+        .data = gPokegearLeftHeaderMainMenu_Gfx,
         .size = 0x20,
         .tag = 3
     },
-    [POKENAV_GFX_CONDITION_MENU] = {
-        .data = gPokenavLeftHeaderCondition_Gfx,
+    [POKEGEAR_GFX_CONDITION_MENU] = {
+        .data = gPokegearLeftHeaderCondition_Gfx,
         .size = 0x20,
         .tag = 1
     },
-    [POKENAV_GFX_RIBBONS_MENU] = {
-        .data = gPokenavLeftHeaderRibbons_Gfx,
+    [POKEGEAR_GFX_RIBBONS_MENU] = {
+        .data = gPokegearLeftHeaderRibbons_Gfx,
         .size = 0x20,
         .tag = 2
     },
-    [POKENAV_GFX_MATCH_CALL_MENU] = {
-        .data = gPokenavLeftHeaderMatchCall_Gfx,
+    [POKEGEAR_GFX_MATCH_CALL_MENU] = {
+        .data = gPokegearLeftHeaderMatchCall_Gfx,
         .size = 0x20,
         .tag = 4
     },
-    [POKENAV_GFX_MAP_MENU_ZOOMED_OUT] = {
-        .data = gPokenavLeftHeaderHoennMap_Gfx,
+    [POKEGEAR_GFX_MAP_MENU_ZOOMED_OUT] = {
+        .data = gPokegearLeftHeaderHoennMap_Gfx,
         .size = 0x20,
         .tag = 0
     },
-    [POKENAV_GFX_MAP_MENU_ZOOMED_IN] = {
-        .data = gPokenavLeftHeaderHoennMap_Gfx,
+    [POKEGEAR_GFX_MAP_MENU_ZOOMED_IN] = {
+        .data = gPokegearLeftHeaderHoennMap_Gfx,
         .size = 0x40,
         .tag = 0
     }
 };
 
-static const struct CompressedSpriteSheetNoSize sPokenavSubMenuLeftHeaderSpriteSheets[] =
+static const struct CompressedSpriteSheetNoSize sPokegearSubMenuLeftHeaderSpriteSheets[] =
 {
-    [POKENAV_GFX_PARTY_MENU - POKENAV_GFX_SUBMENUS_START] = {
-        .data = gPokenavLeftHeaderParty_Gfx,
+    [POKEGEAR_GFX_PARTY_MENU - POKEGEAR_GFX_SUBMENUS_START] = {
+        .data = gPokegearLeftHeaderParty_Gfx,
         .tag = 1
     },
-    [POKENAV_GFX_SEARCH_MENU - POKENAV_GFX_SUBMENUS_START] = {
-        .data = gPokenavLeftHeaderSearch_Gfx,
+    [POKEGEAR_GFX_SEARCH_MENU - POKEGEAR_GFX_SUBMENUS_START] = {
+        .data = gPokegearLeftHeaderSearch_Gfx,
         .tag = 1
     },
-    [POKENAV_GFX_COOL_MENU - POKENAV_GFX_SUBMENUS_START] = {
-        .data = gPokenavLeftHeaderCool_Gfx,
+    [POKEGEAR_GFX_COOL_MENU - POKEGEAR_GFX_SUBMENUS_START] = {
+        .data = gPokegearLeftHeaderCool_Gfx,
         .tag = 4
     },
-    [POKENAV_GFX_BEAUTY_MENU - POKENAV_GFX_SUBMENUS_START] = {
-        .data = gPokenavLeftHeaderBeauty_Gfx,
+    [POKEGEAR_GFX_BEAUTY_MENU - POKEGEAR_GFX_SUBMENUS_START] = {
+        .data = gPokegearLeftHeaderBeauty_Gfx,
         .tag = 1
     },
-    [POKENAV_GFX_CUTE_MENU - POKENAV_GFX_SUBMENUS_START] = {
-        .data = gPokenavLeftHeaderCute_Gfx,
+    [POKEGEAR_GFX_CUTE_MENU - POKEGEAR_GFX_SUBMENUS_START] = {
+        .data = gPokegearLeftHeaderCute_Gfx,
         .tag = 2
     },
-    [POKENAV_GFX_SMART_MENU - POKENAV_GFX_SUBMENUS_START] = {
-        .data = gPokenavLeftHeaderSmart_Gfx,
+    [POKEGEAR_GFX_SMART_MENU - POKEGEAR_GFX_SUBMENUS_START] = {
+        .data = gPokegearLeftHeaderSmart_Gfx,
         .tag = 0
     },
-    [POKENAV_GFX_TOUGH_MENU - POKENAV_GFX_SUBMENUS_START] = {
-        .data = gPokenavLeftHeaderTough_Gfx,
+    [POKEGEAR_GFX_TOUGH_MENU - POKEGEAR_GFX_SUBMENUS_START] = {
+        .data = gPokegearLeftHeaderTough_Gfx,
         .tag = 0
     }
 };
 
-static const struct OamData sSpinningPokenavSpriteOam =
+static const struct OamData sSpinningPokegearSpriteOam =
 {
     .y = 0,
     .affineMode = ST_OAM_AFFINE_OFF,
@@ -213,7 +213,7 @@ static const struct OamData sSpinningPokenavSpriteOam =
     .paletteNum = 0,
 };
 
-static const union AnimCmd sSpinningPokenavAnims[] =
+static const union AnimCmd sSpinningPokegearAnims[] =
 {
     ANIMCMD_FRAME(0, 8),
     ANIMCMD_FRAME(16, 8),
@@ -226,18 +226,18 @@ static const union AnimCmd sSpinningPokenavAnims[] =
     ANIMCMD_JUMP(0)
 };
 
-static const union AnimCmd *const sSpinningPokenavAnimTable[] =
+static const union AnimCmd *const sSpinningPokegearAnimTable[] =
 {
-    sSpinningPokenavAnims
+    sSpinningPokegearAnims
 };
 
-static const struct SpriteTemplate sSpinningPokenavSpriteTemplate =
+static const struct SpriteTemplate sSpinningPokegearSpriteTemplate =
 {
     .tileTag = 0,
     .paletteTag = 0,
-    .oam = &sSpinningPokenavSpriteOam,
-    .anims = sSpinningPokenavAnimTable,
-    .callback = SpriteCB_SpinningPokenav
+    .oam = &sSpinningPokegearSpriteOam,
+    .anims = sSpinningPokegearAnimTable,
+    .callback = SpriteCB_SpinningPokegear
 };
 
 static const struct OamData sOamData_LeftHeader =
@@ -283,39 +283,39 @@ static const struct SpriteTemplate sSubmenuLeftHeaderSpriteTemplate =
     .oam = &sOamData_SubmenuLeftHeader,
 };
 
-bool32 InitPokenavMainMenu(void)
+bool32 InitPokegearMainMenu(void)
 {
-    struct Pokenav_MainMenu *menu;
+    struct Pokegear_MainMenu *menu;
 
-    menu = AllocSubstruct(POKENAV_SUBSTRUCT_MAIN_MENU, sizeof(struct Pokenav_MainMenu));
+    menu = AllocSubstruct(POKEGEAR_SUBSTRUCT_MAIN_MENU, sizeof(struct Pokegear_MainMenu));
     if (menu == NULL)
         return FALSE;
 
     ResetSpriteData();
     FreeAllSpritePalettes();
-    menu->currentTaskId = CreateLoopedTask(LoopedTask_InitPokenavMenu, 1);
+    menu->currentTaskId = CreateLoopedTask(LoopedTask_InitPokegearMenu, 1);
     return TRUE;
 }
 
-u32 PokenavMainMenuLoopedTaskIsActive(void)
+u32 PokegearMainMenuLoopedTaskIsActive(void)
 {
-    struct Pokenav_MainMenu *menu = GetSubstructPtr(POKENAV_SUBSTRUCT_MAIN_MENU);
+    struct Pokegear_MainMenu *menu = GetSubstructPtr(POKEGEAR_SUBSTRUCT_MAIN_MENU);
     return IsLoopedTaskActive(menu->currentTaskId);
 }
 
-void ShutdownPokenav(void)
+void ShutdownPokegear(void)
 {
-    PlaySE(SE_POKENAV_OFF);
+    PlaySE(SE_POKEGEAR_OFF);
     ResetBldCnt_();
     BeginNormalPaletteFade(PALETTES_ALL, -1, 0, 16, RGB_BLACK);
 }
 
-bool32 WaitForPokenavShutdownFade(void)
+bool32 WaitForPokegearShutdownFade(void)
 {
     if (!gPaletteFade.active)
     {
         FreeMenuHandlerSubstruct2();
-        CleanupPokenavMainMenuResources();
+        CleanupPokegearMainMenuResources();
         FreeAllWindowBuffers();
         return FALSE;
     }
@@ -323,9 +323,9 @@ bool32 WaitForPokenavShutdownFade(void)
     return TRUE;
 }
 
-static u32 LoopedTask_InitPokenavMenu(s32 state)
+static u32 LoopedTask_InitPokegearMenu(s32 state)
 {
-    struct Pokenav_MainMenu *menu;
+    struct Pokegear_MainMenu *menu;
 
     switch (state)
     {
@@ -333,16 +333,16 @@ static u32 LoopedTask_InitPokenavMenu(s32 state)
         SetGpuReg(REG_OFFSET_DISPCNT, DISPCNT_OBJ_ON | DISPCNT_OBJ_1D_MAP);
         FreeAllWindowBuffers();
         ResetBgsAndClearDma3BusyFlags(0);
-        InitBgsFromTemplates(0, gPokenavMainMenuBgTemplates, ARRAY_COUNT(gPokenavMainMenuBgTemplates));
+        InitBgsFromTemplates(0, gPokegearMainMenuBgTemplates, ARRAY_COUNT(gPokegearMainMenuBgTemplates));
         ResetBgPositions();
         ResetTempTileDataBuffers();
         return LT_INC_AND_CONTINUE;
     case 1:
-        menu = GetSubstructPtr(POKENAV_SUBSTRUCT_MAIN_MENU);
-        DecompressAndCopyTileDataToVram(0, &gPokenavHeader_Gfx, 0, 0, 0);
+        menu = GetSubstructPtr(POKEGEAR_SUBSTRUCT_MAIN_MENU);
+        DecompressAndCopyTileDataToVram(0, &gPokegearHeader_Gfx, 0, 0, 0);
         SetBgTilemapBuffer(0, menu->tilemapBuffer);
-        CopyToBgTilemapBuffer(0, &gPokenavHeader_Tilemap, 0, 0);
-        CopyPaletteIntoBufferUnfaded(gPokenavHeader_Pal, BG_PLTT_ID(0), PLTT_SIZE_4BPP);
+        CopyToBgTilemapBuffer(0, &gPokegearHeader_Tilemap, 0, 0);
+        CopyPaletteIntoBufferUnfaded(gPokegearHeader_Pal, BG_PLTT_ID(0), PLTT_SIZE_4BPP);
         CopyBgTilemapBufferToVram(0);
         return LT_INC_AND_PAUSE;
     case 2:
@@ -355,7 +355,7 @@ static u32 LoopedTask_InitPokenavMenu(s32 state)
         if (IsDma3ManagerBusyWithBgCopy())
             return LT_PAUSE;
 
-        InitPokenavMainMenuResources();
+        InitPokegearMainMenuResources();
         CreateLeftHeaderSprites();
         ShowBg(0);
         return LT_FINISH;
@@ -366,38 +366,38 @@ static u32 LoopedTask_InitPokenavMenu(s32 state)
 
 void SetActiveMenuLoopTasks(void *createLoopTask, void *isLoopTaskActive) // Fix types later.
 {
-    struct Pokenav_MainMenu *menu = GetSubstructPtr(POKENAV_SUBSTRUCT_MAIN_MENU);
+    struct Pokegear_MainMenu *menu = GetSubstructPtr(POKEGEAR_SUBSTRUCT_MAIN_MENU);
     menu->loopTask = createLoopTask;
     menu->isLoopTaskActiveFunc = isLoopTaskActive;
 }
 
 void RunMainMenuLoopedTask(u32 state)
 {
-    struct Pokenav_MainMenu *menu = GetSubstructPtr(POKENAV_SUBSTRUCT_MAIN_MENU);
+    struct Pokegear_MainMenu *menu = GetSubstructPtr(POKEGEAR_SUBSTRUCT_MAIN_MENU);
     menu->loopTask(state);
 }
 
 u32 IsActiveMenuLoopTaskActive(void)
 {
-    struct Pokenav_MainMenu *menu = GetSubstructPtr(POKENAV_SUBSTRUCT_MAIN_MENU);
+    struct Pokegear_MainMenu *menu = GetSubstructPtr(POKEGEAR_SUBSTRUCT_MAIN_MENU);
     return menu->isLoopTaskActiveFunc();
 }
 
 void SlideMenuHeaderUp(void)
 {
-    struct Pokenav_MainMenu *menu = GetSubstructPtr(POKENAV_SUBSTRUCT_MAIN_MENU);
+    struct Pokegear_MainMenu *menu = GetSubstructPtr(POKEGEAR_SUBSTRUCT_MAIN_MENU);
     menu->currentTaskId = CreateLoopedTask(LoopedTask_SlideMenuHeaderUp, 4);
 }
 
 void SlideMenuHeaderDown(void)
 {
-    struct Pokenav_MainMenu *menu = GetSubstructPtr(POKENAV_SUBSTRUCT_MAIN_MENU);
+    struct Pokegear_MainMenu *menu = GetSubstructPtr(POKEGEAR_SUBSTRUCT_MAIN_MENU);
     menu->currentTaskId = CreateLoopedTask(LoopedTask_SlideMenuHeaderDown, 4);
 }
 
 bool32 MainMenuLoopedTaskIsBusy(void)
 {
-    struct Pokenav_MainMenu *menu = GetSubstructPtr(POKENAV_SUBSTRUCT_MAIN_MENU);
+    struct Pokegear_MainMenu *menu = GetSubstructPtr(POKEGEAR_SUBSTRUCT_MAIN_MENU);
     return IsLoopedTaskActive(menu->currentTaskId);
 }
 
@@ -437,7 +437,7 @@ void CopyPaletteIntoBufferUnfaded(const u16 *palette, u32 bufferOffset, u32 size
     CpuCopy16(palette, &gPlttBufferUnfaded[bufferOffset], size);
 }
 
-void Pokenav_AllocAndLoadPalettes(const struct SpritePalette *palettes)
+void Pokegear_AllocAndLoadPalettes(const struct SpritePalette *palettes)
 {
     const struct SpritePalette *current;
     u32 index;
@@ -457,12 +457,12 @@ void Pokenav_AllocAndLoadPalettes(const struct SpritePalette *palettes)
     }
 }
 
-void PokenavFillPalette(u32 palIndex, u16 fillValue)
+void PokegearFillPalette(u32 palIndex, u16 fillValue)
 {
     CpuFill16(fillValue, &gPlttBufferFaded[OBJ_PLTT_ID(palIndex)], PLTT_SIZE_4BPP);
 }
 
-void PokenavCopyPalette(const u16 *src, const u16 *dest, int size, int a3, int a4, u16 *palette)
+void PokegearCopyPalette(const u16 *src, const u16 *dest, int size, int a3, int a4, u16 *palette)
 {
     if (a4 == 0)
     {
@@ -498,22 +498,22 @@ void PokenavCopyPalette(const u16 *src, const u16 *dest, int size, int a3, int a
     }
 }
 
-void PokenavFadeScreen(s32 fadeType)
+void PokegearFadeScreen(s32 fadeType)
 {
-    struct Pokenav_MainMenu *menu = GetSubstructPtr(POKENAV_SUBSTRUCT_MAIN_MENU);
+    struct Pokegear_MainMenu *menu = GetSubstructPtr(POKEGEAR_SUBSTRUCT_MAIN_MENU);
 
     switch (fadeType)
     {
-    case POKENAV_FADE_TO_BLACK:
+    case POKEGEAR_FADE_TO_BLACK:
         BeginNormalPaletteFade(menu->palettes, -2, 0, 16, RGB_BLACK);
         break;
-    case POKENAV_FADE_FROM_BLACK:
+    case POKEGEAR_FADE_FROM_BLACK:
         BeginNormalPaletteFade(menu->palettes, -2, 16, 0, RGB_BLACK);
         break;
-    case POKENAV_FADE_TO_BLACK_ALL:
+    case POKEGEAR_FADE_TO_BLACK_ALL:
         BeginNormalPaletteFade(PALETTES_ALL, -2, 0, 16, RGB_BLACK);
         break;
-    case POKENAV_FADE_FROM_BLACK_ALL:
+    case POKEGEAR_FADE_FROM_BLACK_ALL:
         BeginNormalPaletteFade(PALETTES_ALL, -2, 16, 0, RGB_BLACK);
         break;
     }
@@ -540,7 +540,7 @@ void InitBgTemplates(const struct BgTemplate *templates, int count)
 
 static void InitHelpBar(void)
 {
-    struct Pokenav_MainMenu *menu = GetSubstructPtr(POKENAV_SUBSTRUCT_MAIN_MENU);
+    struct Pokegear_MainMenu *menu = GetSubstructPtr(POKEGEAR_SUBSTRUCT_MAIN_MENU);
 
     InitWindows(&sHelpBarWindowTemplate[0]);
     menu->helpBarWindowId = 0;
@@ -551,7 +551,7 @@ static void InitHelpBar(void)
 
 void PrintHelpBarText(u32 textId)
 {
-    struct Pokenav_MainMenu *menu = GetSubstructPtr(POKENAV_SUBSTRUCT_MAIN_MENU);
+    struct Pokegear_MainMenu *menu = GetSubstructPtr(POKEGEAR_SUBSTRUCT_MAIN_MENU);
 
     DrawHelpBar(menu->helpBarWindowId);
     AddTextPrinterParameterized3(menu->helpBarWindowId, FONT_NORMAL, 0, 1, sHelpBarTextColors, 0, sHelpBarTexts[textId]);
@@ -568,61 +568,61 @@ static void DrawHelpBar(u32 windowId)
     FillWindowPixelRect(windowId, PIXEL_FILL(5), 0, 0, 0x80, 1);
 }
 
-static void InitPokenavMainMenuResources(void)
+static void InitPokegearMainMenuResources(void)
 {
     s32 i;
     u8 spriteId;
-    struct Pokenav_MainMenu *menu = GetSubstructPtr(POKENAV_SUBSTRUCT_MAIN_MENU);
+    struct Pokegear_MainMenu *menu = GetSubstructPtr(POKEGEAR_SUBSTRUCT_MAIN_MENU);
 
-    for (i = 0; i < ARRAY_COUNT(sSpinningPokenavSpriteSheet); i++)
-        LoadCompressedSpriteSheet(&sSpinningPokenavSpriteSheet[i]);
+    for (i = 0; i < ARRAY_COUNT(sSpinningPokegearSpriteSheet); i++)
+        LoadCompressedSpriteSheet(&sSpinningPokegearSpriteSheet[i]);
 
-    Pokenav_AllocAndLoadPalettes(sSpinningNavgearPalettes);
+    Pokegear_AllocAndLoadPalettes(sSpinningNavgearPalettes);
     menu->palettes = ~1 & ~(0x10000 << IndexOfSpritePaletteTag(0));
-    spriteId = CreateSprite(&sSpinningPokenavSpriteTemplate, 220, 12, 0);
-    menu->spinningPokenav = &gSprites[spriteId];
+    spriteId = CreateSprite(&sSpinningPokegearSpriteTemplate, 220, 12, 0);
+    menu->spinningPokegear = &gSprites[spriteId];
 }
 
-static void CleanupPokenavMainMenuResources(void)
+static void CleanupPokegearMainMenuResources(void)
 {
-    struct Pokenav_MainMenu *menu = GetSubstructPtr(POKENAV_SUBSTRUCT_MAIN_MENU);
+    struct Pokegear_MainMenu *menu = GetSubstructPtr(POKEGEAR_SUBSTRUCT_MAIN_MENU);
 
-    DestroySprite(menu->spinningPokenav);
+    DestroySprite(menu->spinningPokegear);
     FreeSpriteTilesByTag(0);
     FreeSpritePaletteByTag(0);
 }
 
-static void SpriteCB_SpinningPokenav(struct Sprite *sprite)
+static void SpriteCB_SpinningPokegear(struct Sprite *sprite)
 {
     // If the background starts scrolling, follow it.
     sprite->y2 = (GetBgY(0) / 256u) * -1;
 }
 
-struct Sprite *GetSpinningPokenavSprite(void)
+struct Sprite *GetSpinningPokegearSprite(void)
 {
-    struct Pokenav_MainMenu *menu = GetSubstructPtr(POKENAV_SUBSTRUCT_MAIN_MENU);
+    struct Pokegear_MainMenu *menu = GetSubstructPtr(POKEGEAR_SUBSTRUCT_MAIN_MENU);
 
-    menu->spinningPokenav->callback = SpriteCallbackDummy;
-    return menu->spinningPokenav;
+    menu->spinningPokegear->callback = SpriteCallbackDummy;
+    return menu->spinningPokegear;
 }
 
-void HideSpinningPokenavSprite(void)
+void HideSpinningPokegearSprite(void)
 {
-    struct Pokenav_MainMenu *menu = GetSubstructPtr(POKENAV_SUBSTRUCT_MAIN_MENU);
+    struct Pokegear_MainMenu *menu = GetSubstructPtr(POKEGEAR_SUBSTRUCT_MAIN_MENU);
 
     // Move sprite so it's no longer visible
-    menu->spinningPokenav->x = 220;
-    menu->spinningPokenav->y = 12;
-    menu->spinningPokenav->callback = SpriteCB_SpinningPokenav;
-    menu->spinningPokenav->invisible = FALSE;
-    menu->spinningPokenav->oam.priority = 0;
-    menu->spinningPokenav->subpriority = 0;
+    menu->spinningPokegear->x = 220;
+    menu->spinningPokegear->y = 12;
+    menu->spinningPokegear->callback = SpriteCB_SpinningPokegear;
+    menu->spinningPokegear->invisible = FALSE;
+    menu->spinningPokegear->oam.priority = 0;
+    menu->spinningPokegear->subpriority = 0;
 }
 
 static void CreateLeftHeaderSprites(void)
 {
     s32 i, spriteId;
-    struct Pokenav_MainMenu *menu = GetSubstructPtr(POKENAV_SUBSTRUCT_MAIN_MENU);
+    struct Pokegear_MainMenu *menu = GetSubstructPtr(POKEGEAR_SUBSTRUCT_MAIN_MENU);
 
     LoadCompressedSpriteSheet(&sMenuLeftHeaderSpriteSheet);
     AllocSpritePalette(1);
@@ -647,17 +647,17 @@ static void CreateLeftHeaderSprites(void)
 
 void LoadLeftHeaderGfxForIndex(u32 menuGfxId)
 {
-    if (menuGfxId < POKENAV_GFX_SUBMENUS_START)
+    if (menuGfxId < POKEGEAR_GFX_SUBMENUS_START)
         LoadLeftHeaderGfxForMenu(menuGfxId);
     else
-        LoadLeftHeaderGfxForSubMenu(menuGfxId - POKENAV_GFX_SUBMENUS_START);
+        LoadLeftHeaderGfxForSubMenu(menuGfxId - POKEGEAR_GFX_SUBMENUS_START);
 }
 
 void UpdateRegionMapRightHeaderTiles(u32 menuGfxId)
 {
-    struct Pokenav_MainMenu *menu = GetSubstructPtr(POKENAV_SUBSTRUCT_MAIN_MENU);
+    struct Pokegear_MainMenu *menu = GetSubstructPtr(POKEGEAR_SUBSTRUCT_MAIN_MENU);
 
-    if (menuGfxId == POKENAV_GFX_MAP_MENU_ZOOMED_OUT)
+    if (menuGfxId == POKEGEAR_GFX_MAP_MENU_ZOOMED_OUT)
         menu->leftHeaderSprites[1]->oam.tileNum = GetSpriteTileStartByTag(2) + 32;
     else
         menu->leftHeaderSprites[1]->oam.tileNum = GetSpriteTileStartByTag(2) + 64;
@@ -665,21 +665,21 @@ void UpdateRegionMapRightHeaderTiles(u32 menuGfxId)
 
 static void LoadLeftHeaderGfxForMenu(u32 menuGfxId)
 {
-    struct Pokenav_MainMenu *menu;
+    struct Pokegear_MainMenu *menu;
     u32 size, tag;
 
-    if (menuGfxId >= POKENAV_GFX_SUBMENUS_START)
+    if (menuGfxId >= POKEGEAR_GFX_SUBMENUS_START)
         return;
 
-    menu = GetSubstructPtr(POKENAV_SUBSTRUCT_MAIN_MENU);
+    menu = GetSubstructPtr(POKEGEAR_SUBSTRUCT_MAIN_MENU);
     tag = sMenuLeftHeaderSpriteSheets[menuGfxId].tag;
     size = GetDecompressedDataSize(sMenuLeftHeaderSpriteSheets[menuGfxId].data);
-    LoadPalette(&gPokenavLeftHeader_Pal[tag * 16], OBJ_PLTT_ID(IndexOfSpritePaletteTag(1)), PLTT_SIZE_4BPP);
+    LoadPalette(&gPokegearLeftHeader_Pal[tag * 16], OBJ_PLTT_ID(IndexOfSpritePaletteTag(1)), PLTT_SIZE_4BPP);
     DecompressDataWithHeaderWram(sMenuLeftHeaderSpriteSheets[menuGfxId].data, menu->leftHeaderMenuBuffer);
     RequestDma3Copy(menu->leftHeaderMenuBuffer, (void *)OBJ_VRAM0 + (GetSpriteTileStartByTag(2) * 32), size, 1);
     menu->leftHeaderSprites[1]->oam.tileNum = GetSpriteTileStartByTag(2) + sMenuLeftHeaderSpriteSheets[menuGfxId].size;
 
-    if (menuGfxId == POKENAV_GFX_MAP_MENU_ZOOMED_OUT || menuGfxId == POKENAV_GFX_MAP_MENU_ZOOMED_IN)
+    if (menuGfxId == POKEGEAR_GFX_MAP_MENU_ZOOMED_OUT || menuGfxId == POKEGEAR_GFX_MAP_MENU_ZOOMED_IN)
         menu->leftHeaderSprites[1]->x2 = 56;
     else
         menu->leftHeaderSprites[1]->x2 = 64;
@@ -687,17 +687,17 @@ static void LoadLeftHeaderGfxForMenu(u32 menuGfxId)
 
 static void LoadLeftHeaderGfxForSubMenu(u32 menuGfxId)
 {
-    struct Pokenav_MainMenu *menu;
+    struct Pokegear_MainMenu *menu;
     u32 size, tag;
 
-    if (menuGfxId >= POKENAV_GFX_MENUS_END - POKENAV_GFX_SUBMENUS_START)
+    if (menuGfxId >= POKEGEAR_GFX_MENUS_END - POKEGEAR_GFX_SUBMENUS_START)
         return;
 
-    menu = GetSubstructPtr(POKENAV_SUBSTRUCT_MAIN_MENU);
-    tag = sPokenavSubMenuLeftHeaderSpriteSheets[menuGfxId].tag;
-    size = GetDecompressedDataSize(sPokenavSubMenuLeftHeaderSpriteSheets[menuGfxId].data);
-    LoadPalette(&gPokenavLeftHeader_Pal[tag * 16], OBJ_PLTT_ID(IndexOfSpritePaletteTag(2)), PLTT_SIZE_4BPP);
-    DecompressDataWithHeaderWram(sPokenavSubMenuLeftHeaderSpriteSheets[menuGfxId].data, menu->leftHeaderSubMenuBuffer);
+    menu = GetSubstructPtr(POKEGEAR_SUBSTRUCT_MAIN_MENU);
+    tag = sPokegearSubMenuLeftHeaderSpriteSheets[menuGfxId].tag;
+    size = GetDecompressedDataSize(sPokegearSubMenuLeftHeaderSpriteSheets[menuGfxId].data);
+    LoadPalette(&gPokegearLeftHeader_Pal[tag * 16], OBJ_PLTT_ID(IndexOfSpritePaletteTag(2)), PLTT_SIZE_4BPP);
+    DecompressDataWithHeaderWram(sPokegearSubMenuLeftHeaderSpriteSheets[menuGfxId].data, menu->leftHeaderSubMenuBuffer);
     RequestDma3Copy(menu->leftHeaderSubMenuBuffer, (void *)OBJ_VRAM0 + 0x800 + (GetSpriteTileStartByTag(2) * 32), size, 1);
 }
 
@@ -710,7 +710,7 @@ void ShowLeftHeaderGfx(u32 menuGfxId, bool32 isMain, bool32 isOnRightSide)
     else
         tileTop = 0x10;
 
-    if (menuGfxId < POKENAV_GFX_SUBMENUS_START)
+    if (menuGfxId < POKEGEAR_GFX_SUBMENUS_START)
         ShowLeftHeaderSprites(tileTop, isOnRightSide);
     else
         ShowLeftHeaderSubmenuSprites(tileTop, isOnRightSide);
@@ -718,7 +718,7 @@ void ShowLeftHeaderGfx(u32 menuGfxId, bool32 isMain, bool32 isOnRightSide)
 
 void HideMainOrSubMenuLeftHeader(u32 id, bool32 onRightSide)
 {
-    if (id < POKENAV_GFX_PARTY_MENU)
+    if (id < POKEGEAR_GFX_PARTY_MENU)
         HideLeftHeaderSprites(onRightSide);
     else
         HideLeftHeaderSubmenuSprites(onRightSide);
@@ -727,7 +727,7 @@ void HideMainOrSubMenuLeftHeader(u32 id, bool32 onRightSide)
 void SetLeftHeaderSpritesInvisibility(void)
 {
     s32 i;
-    struct Pokenav_MainMenu *menu = GetSubstructPtr(POKENAV_SUBSTRUCT_MAIN_MENU);
+    struct Pokegear_MainMenu *menu = GetSubstructPtr(POKEGEAR_SUBSTRUCT_MAIN_MENU);
 
     for (i = 0; i < (s32)ARRAY_COUNT(menu->leftHeaderSprites); i++)
     {
@@ -738,7 +738,7 @@ void SetLeftHeaderSpritesInvisibility(void)
 
 bool32 AreLeftHeaderSpritesMoving(void)
 {
-    struct Pokenav_MainMenu *menu = GetSubstructPtr(POKENAV_SUBSTRUCT_MAIN_MENU);
+    struct Pokegear_MainMenu *menu = GetSubstructPtr(POKEGEAR_SUBSTRUCT_MAIN_MENU);
 
     if (menu->leftHeaderSprites[0]->callback == SpriteCallbackDummy && menu->submenuLeftHeaderSprites[0]->callback == SpriteCallbackDummy)
         return FALSE;
@@ -749,7 +749,7 @@ bool32 AreLeftHeaderSpritesMoving(void)
 static void ShowLeftHeaderSprites(u32 startY, bool32 isOnRightSide)
 {
     s32 start, end, i;
-    struct Pokenav_MainMenu *menu = GetSubstructPtr(POKENAV_SUBSTRUCT_MAIN_MENU);
+    struct Pokegear_MainMenu *menu = GetSubstructPtr(POKEGEAR_SUBSTRUCT_MAIN_MENU);
 
     if (!isOnRightSide)
         start = -96, end = 32;
@@ -766,7 +766,7 @@ static void ShowLeftHeaderSprites(u32 startY, bool32 isOnRightSide)
 static void ShowLeftHeaderSubmenuSprites(u32 startY, bool32 isOnRightSide)
 {
     s32 start, end, i;
-    struct Pokenav_MainMenu *menu = GetSubstructPtr(POKENAV_SUBSTRUCT_MAIN_MENU);
+    struct Pokegear_MainMenu *menu = GetSubstructPtr(POKEGEAR_SUBSTRUCT_MAIN_MENU);
 
     if (!isOnRightSide)
         start = -96, end = 16;
@@ -783,7 +783,7 @@ static void ShowLeftHeaderSubmenuSprites(u32 startY, bool32 isOnRightSide)
 static void HideLeftHeaderSprites(bool32 isOnRightSide)
 {
     s32 start, end, i;
-    struct Pokenav_MainMenu *menu = GetSubstructPtr(POKENAV_SUBSTRUCT_MAIN_MENU);
+    struct Pokegear_MainMenu *menu = GetSubstructPtr(POKEGEAR_SUBSTRUCT_MAIN_MENU);
 
     if (!isOnRightSide)
         start = 32, end = -96;
@@ -799,7 +799,7 @@ static void HideLeftHeaderSprites(bool32 isOnRightSide)
 static void HideLeftHeaderSubmenuSprites(bool32 isOnRightSide)
 {
     s32 start, end, i;
-    struct Pokenav_MainMenu *menu = GetSubstructPtr(POKENAV_SUBSTRUCT_MAIN_MENU);
+    struct Pokegear_MainMenu *menu = GetSubstructPtr(POKEGEAR_SUBSTRUCT_MAIN_MENU);
 
     if (!isOnRightSide)
         start = 16, end = -96;

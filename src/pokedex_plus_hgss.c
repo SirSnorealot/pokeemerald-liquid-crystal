@@ -29,7 +29,7 @@
 #include "pokedex_cry_screen.h"
 #include "pokemon_icon.h"
 #include "pokemon_summary_screen.h"
-#include "region_map.h"
+#include "region_map_lc.h"
 #include "pokemon.h"
 #include "reset_rtc_screen.h"
 #include "rtc.h"
