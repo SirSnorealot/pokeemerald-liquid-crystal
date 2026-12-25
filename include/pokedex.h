@@ -4,6 +4,9 @@
 #include "bg.h"
 #include "window.h"
 
+// The Pokédex is National only, so the search menu has no "Mode" row
+#define DEX_MODE_SELECTABLE FALSE
+
 extern void (*gPokedexVBlankCB)(void);
 
 void ResetPokedex(void);
