@@ -1,0 +1,49 @@
+{
+  "region_maps": [
+    {
+      "label": "johto",
+      "region_name": "JOHTO",
+      "layout_file": "src/data/region_map/region_map_layout_lc.h",
+      "layout_width": 22,
+      "layout_height": 15,
+      "layout_offset_left": 1,
+      "layout_offset_top": 2,
+      "palette": ["graphics/pokegear/region_map/map_johto.pal", ".gbapal"],
+      "gfx": ["graphics/pokegear/region_map/map_johto.png", ".8bpp.smol"],
+      "tilemap": ["graphics/pokegear/region_map/map_johto.bin", ".smolTM"],
+      "pokedex_palette": ["graphics/pokedex/region_map_johto_lc.pal", ".gbapal"],
+      "pokedex_gfx": ["graphics/pokedex/region_map_johto_lc.png", ".8bpp.smol"],
+      "pokedex_tilemap": ["graphics/pokedex/region_map_johto_lc.bin", ".smolTM"]
+    },
+    {
+      "label": "kanto",
+      "region_name": "KANTO",
+      "layout_file": "src/data/region_map/region_map_layout_kanto_lc.h",
+      "layout_width": 22,
+      "layout_height": 15,
+      "layout_offset_left": 1,
+      "layout_offset_top": 2,
+      "palette": ["graphics/pokegear/region_map/map_kanto.pal", ".gbapal"],
+      "gfx": ["graphics/pokegear/region_map/map_kanto.png", ".8bpp.smol"],
+      "tilemap": ["graphics/pokegear/region_map/map_kanto.bin", ".smolTM"],
+      "pokedex_palette": ["graphics/pokedex/region_map_kanto_lc.pal", ".gbapal"],
+      "pokedex_gfx": ["graphics/pokedex/region_map_kanto_lc.png", ".8bpp.smol"],
+      "pokedex_tilemap": ["graphics/pokedex/region_map_kanto_lc.bin", ".smolTM"]
+    },
+    {
+      "label": "orange",
+      "region_name": "ORANGE ISLANDS",
+      "layout_file": "src/data/region_map/region_map_layout_orange_lc.h",
+      "layout_width": 22,
+      "layout_height": 15,
+      "layout_offset_left": 1,
+      "layout_offset_top": 2,
+      "palette": ["graphics/pokegear/region_map/map_orange.pal", ".gbapal"],
+      "gfx": ["graphics/pokegear/region_map/map_orange.png", ".8bpp.smol"],
+      "tilemap": ["graphics/pokegear/region_map/map_orange.bin", ".smolTM"],
+      "pokedex_palette": ["graphics/pokedex/region_map_orange_lc.pal", ".gbapal"],
+      "pokedex_gfx": ["graphics/pokedex/region_map_orange_lc.png", ".8bpp.smol"],
+      "pokedex_tilemap": ["graphics/pokedex/region_map_orange_lc.bin", ".smolTM"]
+    }
+  ]
+}

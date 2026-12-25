@@ -3,7 +3,7 @@
   "name": "MeadowTown",
   "layout": "LAYOUT_MEADOW_TOWN",
   "music": "MUS_RG_SEVII_123",
-  "region_map_section": "MAPSEC_NONE",
+  "region_map_section": "MAPSEC_MEADOW_TOWN",
   "requires_flash": false,
   "weather": "WEATHER_SUNNY",
   "map_type": "MAP_TYPE_ROUTE",

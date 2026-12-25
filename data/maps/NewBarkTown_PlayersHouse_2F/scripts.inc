@@ -75,7 +75,7 @@ PlayersHouse_2F_EventScript_GameCube::
 
 Common_Text_LookCloserAtMap:
 	.string "{PLAYER} took a closer look at the\n"
-	.string "{REGION} region map.$"
+	.string "{STR_VAR_1} region map.$"
 
 PlayersHouse_2F_Text_PlayNES:
 	.string "{PLAYER} played with the NES\n"

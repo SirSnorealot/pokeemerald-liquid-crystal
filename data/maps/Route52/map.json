@@ -3,7 +3,7 @@
   "name": "Route52",
   "layout": "LAYOUT_ROUTE52",
   "music": "MUS_RG_CREDITS",
-  "region_map_section": "MAPSEC_NONE",
+  "region_map_section": "MAPSEC_ROUTE_52",
   "requires_flash": false,
   "weather": "WEATHER_SUNNY",
   "map_type": "MAP_TYPE_ROUTE",

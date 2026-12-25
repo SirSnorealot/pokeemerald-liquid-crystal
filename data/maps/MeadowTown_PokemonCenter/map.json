@@ -3,7 +3,7 @@
   "name": "MeadowTown_PokemonCenter",
   "layout": "LAYOUT_POKEMON_CENTER_LC",
   "music": "MUS_RG_POKE_CENTER",
-  "region_map_section": "MAPSEC_NONE",
+  "region_map_section": "MAPSEC_MEADOW_TOWN",
   "requires_flash": false,
   "weather": "WEATHER_NONE",
   "map_type": "MAP_TYPE_INDOOR",

@@ -3,7 +3,7 @@
   "name": "CaveOfWisdom",
   "layout": "LAYOUT_CAVE_OF_WISDOM",
   "music": "MUS_RG_MT_MOON",
-  "region_map_section": "MAPSEC_NONE",
+  "region_map_section": "MAPSEC_CAVE_OF_WISDOM",
   "requires_flash": false,
   "weather": "WEATHER_NONE",
   "map_type": "MAP_TYPE_UNDERGROUND",

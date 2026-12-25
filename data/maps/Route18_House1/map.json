@@ -3,7 +3,7 @@
   "name": "Route18_House1",
   "layout": "LAYOUT_ROUTE16_HOUSE2",
   "music": "MUS_RG_ROUTE3",
-  "region_map_section": "MAPSEC_NONE",
+  "region_map_section": "MAPSEC_ROUTE_18",
   "requires_flash": false,
   "weather": "WEATHER_NONE",
   "map_type": "MAP_TYPE_INDOOR",

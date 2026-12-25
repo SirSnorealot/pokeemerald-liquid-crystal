@@ -3,7 +3,7 @@
   "name": "CeladonCity_House9",
   "layout": "LAYOUT_CELADON_CITY_HOUSE9",
   "music": "MUS_RG_GYM",
-  "region_map_section": "MAPSEC_NONE",
+  "region_map_section": "MAPSEC_CELADON_CITY",
   "requires_flash": false,
   "weather": "WEATHER_NONE",
   "map_type": "MAP_TYPE_NONE",

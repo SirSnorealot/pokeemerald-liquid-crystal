@@ -3,7 +3,7 @@
   "name": "CeruleanCity_House5",
   "layout": "LAYOUT_CERULEAN_CITY_HOUSE5_2",
   "music": "MUS_RG_GYM",
-  "region_map_section": "MAPSEC_NONE",
+  "region_map_section": "MAPSEC_CERULEAN_CITY",
   "requires_flash": false,
   "weather": "WEATHER_NONE",
   "map_type": "MAP_TYPE_INDOOR",

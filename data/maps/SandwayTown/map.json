@@ -3,7 +3,7 @@
   "name": "SandwayTown",
   "layout": "LAYOUT_SANDWAY_TOWN",
   "music": "MUS_RG_CELADON",
-  "region_map_section": "MAPSEC_NONE",
+  "region_map_section": "MAPSEC_SANDWAY_TOWN",
   "requires_flash": false,
   "weather": "WEATHER_SUNNY",
   "map_type": "MAP_TYPE_CITY",

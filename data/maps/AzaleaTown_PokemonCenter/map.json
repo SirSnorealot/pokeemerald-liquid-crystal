@@ -3,7 +3,7 @@
   "name": "AzaleaTown_PokemonCenter",
   "layout": "LAYOUT_POKEMON_CENTER_LC",
   "music": "MUS_RG_POKE_CENTER",
-  "region_map_section": "MAPSEC_FIVE_ISLAND",
+  "region_map_section": "MAPSEC_AZALEA_TOWN",
   "requires_flash": false,
   "weather": "WEATHER_NONE",
   "map_type": "MAP_TYPE_INDOOR",
@@ -12,7 +12,7 @@
   "allow_running": false,
   "show_map_name": false,
   "battle_scene": "MAP_BATTLE_SCENE_NORMAL",
-  "connections": [],
+  "connections": null,
   "object_events": [],
   "warp_events": [
     {
@@ -20,21 +20,21 @@
       "y": 8,
       "elevation": 3,
       "dest_map": "MAP_AZALEA_TOWN",
-      "dest_warp_id": 1
+      "dest_warp_id": "1"
     },
     {
       "x": 1,
       "y": 6,
       "elevation": 4,
       "dest_map": "MAP_AZALEA_TOWN_HOUSE2",
-      "dest_warp_id": 0
+      "dest_warp_id": "0"
     },
     {
       "x": 1,
       "y": 3,
       "elevation": 0,
       "dest_map": "MAP_DYNAMIC",
-      "dest_warp_id": 0
+      "dest_warp_id": "0"
     }
   ],
   "coord_events": [],

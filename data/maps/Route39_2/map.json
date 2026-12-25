@@ -3,7 +3,7 @@
   "name": "Route39_2",
   "layout": "LAYOUT_ROUTE39_2",
   "music": "MUS_RG_UNION_ROOM",
-  "region_map_section": "MAPSEC_OUTCAST_ISLAND",
+  "region_map_section": "MAPSEC_ROUTE_39",
   "requires_flash": false,
   "weather": "WEATHER_NONE",
   "map_type": "MAP_TYPE_ROUTE",
@@ -21,7 +21,6 @@
   ],
   "object_events": [
     {
-      "type": "object",
       "graphics_id": "92",
       "x": 22,
       "y": 6,
@@ -35,7 +34,6 @@
       "flag": "5985"
     },
     {
-      "type": "object",
       "graphics_id": "92",
       "x": 10,
       "y": 9,
@@ -49,7 +47,6 @@
       "flag": "5986"
     },
     {
-      "type": "object",
       "graphics_id": "92",
       "x": 43,
       "y": 11,
@@ -69,24 +66,24 @@
       "y": 6,
       "elevation": 0,
       "dest_map": "MAP_HOLLOW_CAVE_ROOM1",
-      "dest_warp_id": 3
+      "dest_warp_id": "3"
     }
   ],
   "coord_events": [],
   "bg_events": [
     {
+      "type": "sign",
       "x": 44,
       "y": 31,
       "elevation": 0,
-      "type": "sign",
       "player_facing_dir": "BG_EVENT_PLAYER_FACING_ANY",
       "script": "ROUTE_39_3_93_Script_009CE9A9"
     },
     {
+      "type": "sign",
       "x": 24,
       "y": 1,
       "elevation": 0,
-      "type": "sign",
       "player_facing_dir": "BG_EVENT_PLAYER_FACING_ANY",
       "script": "0x0"
     }

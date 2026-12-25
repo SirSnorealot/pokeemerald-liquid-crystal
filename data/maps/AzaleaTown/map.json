@@ -3,8 +3,7 @@
   "name": "AzaleaTown",
   "layout": "LAYOUT_AZALEA_TOWN",
   "music": "MUS_SLATEPORT",
-  "region": "REGION_HOENN",
-  "region_map_section": "MAPSEC_SLATEPORT_CITY",
+  "region_map_section": "MAPSEC_AZALEA_TOWN",
   "requires_flash": false,
   "weather": "WEATHER_SUNNY",
   "map_type": "MAP_TYPE_CITY",
@@ -514,49 +513,49 @@
       "y": 6,
       "elevation": 3,
       "dest_map": "MAP_SLOWPOKE_WELL_1_F",
-      "dest_warp_id": 0
+      "dest_warp_id": "0"
     },
     {
       "x": 23,
       "y": 8,
       "elevation": 0,
       "dest_map": "MAP_AZALEA_TOWN_POKEMON_CENTER",
-      "dest_warp_id": 0
+      "dest_warp_id": "0"
     },
     {
       "x": 29,
       "y": 14,
       "elevation": 0,
       "dest_map": "MAP_AZALEA_TOWN_HOUSE1",
-      "dest_warp_id": 0
+      "dest_warp_id": "0"
     },
     {
       "x": 29,
       "y": 5,
       "elevation": 0,
       "dest_map": "MAP_AZALEA_TOWN_MART",
-      "dest_warp_id": 0
+      "dest_warp_id": "0"
     },
     {
       "x": 15,
       "y": 4,
       "elevation": 0,
       "dest_map": "MAP_AZALEA_TOWN_KURTS_HOUSE",
-      "dest_warp_id": 0
+      "dest_warp_id": "0"
     },
     {
       "x": 7,
       "y": 11,
       "elevation": 0,
       "dest_map": "MAP_AZALEA_TOWN_ILEX_FOREST_GATE",
-      "dest_warp_id": 2
+      "dest_warp_id": "2"
     },
     {
       "x": 17,
       "y": 16,
       "elevation": 0,
       "dest_map": "MAP_AZALEA_TOWN_GYM",
-      "dest_warp_id": 0
+      "dest_warp_id": "0"
     }
   ],
   "coord_events": [
@@ -675,5 +674,6 @@
       "player_facing_dir": "BG_EVENT_PLAYER_FACING_NORTH",
       "script": "SlateportCity_EventScript_BerryCrushRankingsSign"
     }
-  ]
+  ],
+  "region": "REGION_HOENN"
 }

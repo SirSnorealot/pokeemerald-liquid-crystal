@@ -3,7 +3,7 @@
   "name": "NationalPark",
   "layout": "LAYOUT_NATIONAL_PARK",
   "music": "MUS_DUMMY",
-  "region_map_section": "MAPSEC_RUIN_VALLEY",
+  "region_map_section": "MAPSEC_NATIONAL_PARK",
   "requires_flash": false,
   "weather": "WEATHER_SUNNY",
   "map_type": "MAP_TYPE_ROUTE",
@@ -21,7 +21,6 @@
   ],
   "object_events": [
     {
-      "type": "object",
       "graphics_id": "18",
       "x": 10,
       "y": 41,
@@ -35,7 +34,6 @@
       "flag": "0"
     },
     {
-      "type": "object",
       "graphics_id": "19",
       "x": 11,
       "y": 41,
@@ -49,7 +47,6 @@
       "flag": "0"
     },
     {
-      "type": "object",
       "graphics_id": "123",
       "x": 27,
       "y": 40,
@@ -63,7 +60,6 @@
       "flag": "0"
     },
     {
-      "type": "object",
       "graphics_id": "29",
       "x": 28,
       "y": 40,
@@ -77,7 +73,6 @@
       "flag": "0"
     },
     {
-      "type": "object",
       "graphics_id": "22",
       "x": 18,
       "y": 42,
@@ -91,7 +86,6 @@
       "flag": "0"
     },
     {
-      "type": "object",
       "graphics_id": "19",
       "x": 29,
       "y": 15,
@@ -105,7 +99,6 @@
       "flag": "0"
     },
     {
-      "type": "object",
       "graphics_id": "31",
       "x": 17,
       "y": 28,
@@ -119,7 +112,6 @@
       "flag": "0"
     },
     {
-      "type": "object",
       "graphics_id": "24",
       "x": 11,
       "y": 11,
@@ -133,7 +125,6 @@
       "flag": "0"
     },
     {
-      "type": "object",
       "graphics_id": "30",
       "x": 36,
       "y": 0,
@@ -147,7 +138,6 @@
       "flag": "0"
     },
     {
-      "type": "object",
       "graphics_id": "31",
       "x": 13,
       "y": 4,
@@ -161,7 +151,6 @@
       "flag": "0"
     },
     {
-      "type": "object",
       "graphics_id": "51",
       "x": 26,
       "y": 6,
@@ -175,7 +164,6 @@
       "flag": "0"
     },
     {
-      "type": "object",
       "graphics_id": "92",
       "x": 35,
       "y": 14,
@@ -189,7 +177,6 @@
       "flag": "4424"
     },
     {
-      "type": "object",
       "graphics_id": "92",
       "x": 1,
       "y": 43,
@@ -203,7 +190,6 @@
       "flag": "4425"
     },
     {
-      "type": "object",
       "graphics_id": "92",
       "x": 47,
       "y": 4,
@@ -217,7 +203,6 @@
       "flag": "4423"
     },
     {
-      "type": "object",
       "graphics_id": "92",
       "x": 46,
       "y": 4,
@@ -231,7 +216,6 @@
       "flag": "4423"
     },
     {
-      "type": "object",
       "graphics_id": "23",
       "x": 14,
       "y": 22,
@@ -251,55 +235,55 @@
       "y": 18,
       "elevation": 0,
       "dest_map": "MAP_NATIONAL_PARK_HOUSE2",
-      "dest_warp_id": 0
+      "dest_warp_id": "0"
     },
     {
       "x": 10,
       "y": 49,
       "elevation": 0,
       "dest_map": "MAP_NATIONAL_PARK_HOUSE1",
-      "dest_warp_id": 1
+      "dest_warp_id": "1"
     }
   ],
   "coord_events": [],
   "bg_events": [
     {
+      "type": "sign",
       "x": 14,
       "y": 44,
       "elevation": 3,
-      "type": "sign",
       "player_facing_dir": "BG_EVENT_PLAYER_FACING_ANY",
       "script": "NATIONAL_PARK_3_61_Script_0085C587"
     },
     {
+      "type": "sign",
       "x": 12,
       "y": 4,
       "elevation": 0,
-      "type": "sign",
       "player_facing_dir": "BG_EVENT_PLAYER_FACING_ANY",
       "script": "NATIONAL_PARK_3_61_Script_0081AE4B"
     },
     {
+      "type": "sign",
       "x": 48,
       "y": 8,
       "elevation": 0,
-      "type": "sign",
       "player_facing_dir": "BG_EVENT_PLAYER_FACING_ANY",
       "script": "NATIONAL_PARK_3_61_Script_00828DF6"
     },
     {
+      "type": "sign",
       "x": 27,
       "y": 31,
       "elevation": 0,
-      "type": "sign",
       "player_facing_dir": "BG_EVENT_PLAYER_FACING_ANY",
       "script": "NATIONAL_PARK_3_61_Script_0081ACBB"
     },
     {
+      "type": "sign",
       "x": 36,
       "y": 42,
       "elevation": 0,
-      "type": "sign",
       "player_facing_dir": "BG_EVENT_PLAYER_FACING_ANY",
       "script": "0x0"
     }

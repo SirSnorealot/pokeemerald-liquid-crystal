@@ -3,7 +3,7 @@
   "name": "Route40",
   "layout": "LAYOUT_ROUTE40",
   "music": "MUS_ROUTE110",
-  "region_map_section": "MAPSEC_ROUTE_111",
+  "region_map_section": "MAPSEC_ROUTE_40",
   "requires_flash": false,
   "weather": "WEATHER_SUNNY",
   "map_type": "MAP_TYPE_ROUTE",

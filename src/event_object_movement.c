@@ -2627,32 +2627,35 @@ void GetFollowerAction(struct ScriptContext *ctx) // Essentially a big switch fo
     {
         switch (gMapHeader.regionMapSectionId)
         {
-        case MAPSEC_RUSTBORO_CITY:
+        //case MAPSEC_RUSTBORO_CITY:
         case MAPSEC_PEWTER_CITY:
             multi = TYPE_ROCK;
             break;
-        case MAPSEC_DEWFORD_TOWN:
+        //case MAPSEC_DEWFORD_TOWN:
+        case MAPSEC_CIANWOOD_CITY:
             multi = TYPE_FIGHTING;
             break;
-        case MAPSEC_MAUVILLE_CITY:
+        //case MAPSEC_MAUVILLE_CITY:
         case MAPSEC_VERMILION_CITY:
             multi = TYPE_ELECTRIC;
             break;
-        case MAPSEC_LAVARIDGE_TOWN:
+        //case MAPSEC_LAVARIDGE_TOWN:
         case MAPSEC_CINNABAR_ISLAND:
             multi = TYPE_FIRE;
             break;
-        case MAPSEC_PETALBURG_CITY:
+        //case MAPSEC_PETALBURG_CITY:
+        case MAPSEC_GOLDENROD_CITY:
             multi = TYPE_NORMAL;
             break;
-        case MAPSEC_FORTREE_CITY:
+        //case MAPSEC_FORTREE_CITY:
+        case MAPSEC_VIOLET_CITY:
             multi = TYPE_FLYING;
             break;
-        case MAPSEC_MOSSDEEP_CITY:
+        //case MAPSEC_MOSSDEEP_CITY:
         case MAPSEC_SAFFRON_CITY:
             multi = TYPE_PSYCHIC;
             break;
-        case MAPSEC_SOOTOPOLIS_CITY:
+        //case MAPSEC_SOOTOPOLIS_CITY:
         case MAPSEC_CERULEAN_CITY:
             multi = TYPE_WATER;
             break;
@@ -2664,6 +2667,21 @@ void GetFollowerAction(struct ScriptContext *ctx) // Essentially a big switch fo
             break;
         case MAPSEC_VIRIDIAN_CITY:
             multi = TYPE_GROUND;
+            break;
+        case MAPSEC_AZALEA_TOWN:
+            multi = TYPE_BUG;
+            break;
+        case MAPSEC_ECRUTEAK_CITY:
+            multi = TYPE_GHOST;
+            break;
+        case MAPSEC_OLIVINE_CITY:
+            multi = TYPE_STEEL;
+            break;
+        case MAPSEC_MAHOGANY_TOWN:
+            multi = TYPE_ICE;
+            break;
+        case MAPSEC_BLACKTHORN_CITY:
+            multi = TYPE_DRAGON;
             break;
         default:
             multi = NUMBER_OF_MON_TYPES;

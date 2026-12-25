@@ -78,3 +78,4 @@ Also thanks to all the hard work put into [pokemerald](https://github.com/pret/p
 ### Tutorial/Code Used
 
 [Triple layer metatiles](https://github.com/pret/pokeemerald/wiki/Triple-layer-metatiles)  
+[Multi region support (pokeemerald-expansion PR #9764)](https://github.com/rh-hideout/pokeemerald-expansion/pull/9764) by FosterProgramming, based on work by Starkiller4011  

@@ -3,7 +3,7 @@
   "name": "SpecialHq_Room1",
   "layout": "LAYOUT_SPECIAL_HQ_ROOM1",
   "music": "MUS_RG_SILPH",
-  "region_map_section": "MAPSEC_NONE",
+  "region_map_section": "MAPSEC_SPECIAL_HQ",
   "requires_flash": false,
   "weather": "WEATHER_NONE",
   "map_type": "MAP_TYPE_NONE",

@@ -3,7 +3,7 @@
   "name": "RuinsOfAlph2",
   "layout": "LAYOUT_RUINS_OF_ALPH_CHAMBER",
   "music": "MUS_RG_POKE_TOWER",
-  "region_map_section": "MAPSEC_NONE",
+  "region_map_section": "MAPSEC_RUINS_OF_ALPH",
   "requires_flash": false,
   "weather": "WEATHER_NONE",
   "map_type": "MAP_TYPE_UNDERGROUND",

@@ -3,7 +3,7 @@
   "name": "NexusLaboratory_Room5",
   "layout": "LAYOUT_NEXUS_LABORATORY_ROOM5",
   "music": "MUS_RG_SILPH",
-  "region_map_section": "MAPSEC_NONE",
+  "region_map_section": "MAPSEC_NEXUS_LABORATORY",
   "requires_flash": false,
   "weather": "WEATHER_NONE",
   "map_type": "MAP_TYPE_INDOOR",

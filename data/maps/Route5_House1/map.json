@@ -3,7 +3,7 @@
   "name": "Route5_House1",
   "layout": "LAYOUT_GOLDENROD_CITY_HOUSE1",
   "music": "MUS_RG_VIRIDIAN_FOREST",
-  "region_map_section": "MAPSEC_NONE",
+  "region_map_section": "MAPSEC_ROUTE_5",
   "requires_flash": false,
   "weather": "WEATHER_SUNNY",
   "map_type": "MAP_TYPE_INDOOR",

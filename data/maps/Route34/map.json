@@ -3,8 +3,7 @@
   "name": "Route34",
   "layout": "LAYOUT_ROUTE34",
   "music": "MUS_ROUTE110",
-  "region": "REGION_HOENN",
-  "region_map_section": "MAPSEC_ROUTE_117",
+  "region_map_section": "MAPSEC_ROUTE_34",
   "requires_flash": false,
   "weather": "WEATHER_SUNNY",
   "map_type": "MAP_TYPE_ROUTE",
@@ -377,35 +376,35 @@
       "y": 49,
       "elevation": 0,
       "dest_map": "MAP_ROUTE34_ILEX_FOREST_GATE",
-      "dest_warp_id": 1
+      "dest_warp_id": "1"
     },
     {
       "x": 37,
       "y": 17,
       "elevation": 0,
       "dest_map": "MAP_ROUTE34_POKEMON_DAY_CARE",
-      "dest_warp_id": 1
+      "dest_warp_id": "1"
     },
     {
       "x": 35,
       "y": 16,
       "elevation": 0,
       "dest_map": "MAP_ROUTE34_POKEMON_DAY_CARE",
-      "dest_warp_id": 0
+      "dest_warp_id": "0"
     },
     {
       "x": 40,
       "y": 24,
       "elevation": 0,
       "dest_map": "MAP_UNDERSEA_CAVERN_ROOM2",
-      "dest_warp_id": 6
+      "dest_warp_id": "6"
     },
     {
       "x": 3,
       "y": 61,
       "elevation": 0,
       "dest_map": "MAP_DYNAMIC",
-      "dest_warp_id": 0
+      "dest_warp_id": "0"
     }
   ],
   "coord_events": [],
@@ -442,5 +441,6 @@
       "item": "ITEM_REPEL",
       "flag": "FLAG_HIDDEN_ITEM_ROUTE_117_REPEL"
     }
-  ]
+  ],
+  "region": "REGION_HOENN"
 }

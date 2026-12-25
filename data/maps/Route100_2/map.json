@@ -3,7 +3,7 @@
   "name": "Route100_2",
   "layout": "LAYOUT_ROUTE100_2",
   "music": "MUS_RG_CREDITS",
-  "region_map_section": "MAPSEC_PATTERN_BUSH",
+  "region_map_section": "MAPSEC_ROUTE_100_JOHTO",
   "requires_flash": false,
   "weather": "WEATHER_SUNNY",
   "map_type": "MAP_TYPE_ROUTE",

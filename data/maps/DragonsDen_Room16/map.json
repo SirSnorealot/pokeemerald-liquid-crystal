@@ -3,7 +3,7 @@
   "name": "DragonsDen_Room16",
   "layout": "LAYOUT_DRAGONS_DEN_ROOM16",
   "music": "MUS_RG_BERRY_PICK",
-  "region_map_section": "MAPSEC_NONE",
+  "region_map_section": "MAPSEC_DRAGONS_DEN",
   "requires_flash": false,
   "weather": "WEATHER_NONE",
   "map_type": "MAP_TYPE_UNDERGROUND",

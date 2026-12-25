@@ -3,7 +3,7 @@
   "name": "VictoryRoad_Room3",
   "layout": "LAYOUT_VICTORY_ROAD_ROOM3",
   "music": "MUS_DUMMY",
-  "region_map_section": "MAPSEC_NONE",
+  "region_map_section": "MAPSEC_KANTO_VICTORY_ROAD",
   "requires_flash": false,
   "weather": "WEATHER_NONE",
   "map_type": "MAP_TYPE_UNDERGROUND",

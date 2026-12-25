@@ -3,7 +3,7 @@
   "name": "TempleOfRock",
   "layout": "LAYOUT_TEMPLE_OF_ROCK",
   "music": "MUS_RG_MT_MOON",
-  "region_map_section": "MAPSEC_NONE",
+  "region_map_section": "MAPSEC_TEMPLE_OF_ROCK",
   "requires_flash": false,
   "weather": "WEATHER_NONE",
   "map_type": "MAP_TYPE_UNDERGROUND",

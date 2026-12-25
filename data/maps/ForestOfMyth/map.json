@@ -3,7 +3,7 @@
   "name": "ForestOfMyth",
   "layout": "LAYOUT_FOREST_OF_MYTH",
   "music": "MUS_RG_VIRIDIAN_FOREST",
-  "region_map_section": "MAPSEC_NONE",
+  "region_map_section": "MAPSEC_FOREST_OF_MYTH",
   "requires_flash": false,
   "weather": "WEATHER_SHADE",
   "map_type": "MAP_TYPE_ROUTE",

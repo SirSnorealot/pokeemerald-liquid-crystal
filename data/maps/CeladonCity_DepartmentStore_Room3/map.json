@@ -3,7 +3,7 @@
   "name": "CeladonCity_DepartmentStore_Room3",
   "layout": "LAYOUT_CELADON_CITY_DEPARTMENT_STORE_ROOM3",
   "music": "MUS_RG_CELADON",
-  "region_map_section": "MAPSEC_NONE",
+  "region_map_section": "MAPSEC_CELADON_DEPT",
   "requires_flash": false,
   "weather": "WEATHER_NONE",
   "map_type": "MAP_TYPE_NONE",

@@ -3,7 +3,7 @@
   "name": "DarkCave_DeepSection",
   "layout": "LAYOUT_DARK_CAVE_DEEP_SECTION",
   "music": "MUS_RG_MT_MOON",
-  "region_map_section": "MAPSEC_MT_MOON",
+  "region_map_section": "MAPSEC_DARK_CAVE",
   "requires_flash": true,
   "weather": "WEATHER_NONE",
   "map_type": "MAP_TYPE_UNDERGROUND",

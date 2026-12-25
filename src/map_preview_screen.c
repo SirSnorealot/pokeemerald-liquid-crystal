@@ -17,6 +17,25 @@
 #include "constants/region_map_sections.h"
 #include "constants/rgb.h"
 
+// FRLG sections that do not exist in Liquid Crystal; their preview entries never match.
+#define MAPSEC_POKEMON_TOWER      MAPSEC_NONE
+#define MAPSEC_POKEMON_MANSION    MAPSEC_NONE
+#define MAPSEC_MT_EMBER           MAPSEC_NONE
+#define MAPSEC_ROCKET_WAREHOUSE   MAPSEC_NONE
+#define MAPSEC_MONEAN_CHAMBER     MAPSEC_NONE
+#define MAPSEC_DOTTED_HOLE        MAPSEC_NONE
+#define MAPSEC_BERRY_FOREST       MAPSEC_NONE
+#define MAPSEC_ICEFALL_CAVE       MAPSEC_NONE
+#define MAPSEC_LOST_CAVE          MAPSEC_NONE
+#define MAPSEC_ALTERING_CAVE_FRLG MAPSEC_NONE
+#define MAPSEC_PATTERN_BUSH       MAPSEC_NONE
+#define MAPSEC_LIPTOO_CHAMBER     MAPSEC_NONE
+#define MAPSEC_WEEPTH_CHAMBER     MAPSEC_NONE
+#define MAPSEC_DILFORD_CHAMBER    MAPSEC_NONE
+#define MAPSEC_SCUFIB_CHAMBER     MAPSEC_NONE
+#define MAPSEC_RIXY_CHAMBER       MAPSEC_NONE
+#define MAPSEC_VIAPOIS_CHAMBER    MAPSEC_NONE
+
 static EWRAM_DATA bool8 sHasVisitedMapBefore = FALSE;
 static EWRAM_DATA bool8 sAllocedBg0TilemapBuffer = FALSE;
 

@@ -3,7 +3,7 @@
   "name": "RuinsOfAlph_PuzzleRoomA",
   "layout": "LAYOUT_RUINS_OF_ALPH_PUZZLE_ROOM",
   "music": "MUS_RG_VIRIDIAN_FOREST",
-  "region_map_section": "MAPSEC_LOST_CAVE",
+  "region_map_section": "MAPSEC_RUINS_OF_ALPH",
   "requires_flash": false,
   "weather": "WEATHER_NONE",
   "map_type": "MAP_TYPE_INDOOR",

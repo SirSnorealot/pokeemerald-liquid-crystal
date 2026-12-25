@@ -3,7 +3,7 @@
   "name": "ValenciaPort_2",
   "layout": "LAYOUT_VALENCIA_PORT_2",
   "music": "MUS_RG_SEVII_ROUTE",
-  "region_map_section": "MAPSEC_NONE",
+  "region_map_section": "MAPSEC_VALENCIA_PORT",
   "requires_flash": false,
   "weather": "WEATHER_SUNNY",
   "map_type": "MAP_TYPE_ROUTE",
