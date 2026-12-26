@@ -453,6 +453,7 @@ static void Task_Pokegear(u8 taskId)
         if (IsActiveMenuLoopTaskActive())
             break;
         tState = 3;
+        [[fallthrough]];
     case 3:
         menuId = GetCurrentMenuCB();
         if (menuId == POKEGEAR_MENU_FUNC_EXIT)
