@@ -29,6 +29,7 @@
 #include "text.h"
 #include "text_window.h"
 #include "title_screen.h"
+#include "ui_main_menu.h"
 #include "window.h"
 
 /*
@@ -41,6 +42,10 @@
  * dialogue in init_clock_lc.c (CB2_InitClockLc), which then starts the game.
  *
  * Entry point: CB2_InitMainMenu
+ *
+ * The menu itself is the new main menu UI in ui_main_menu.c. Only the save
+ * file and battery checks below are still used: Task_DisplayMainMenu hands
+ * off to that UI instead of drawing the old text menu, which is commented out.
  *
  * Note: States advance sequentially unless otherwise stated.
  *
@@ -105,9 +110,10 @@
  *    printing, and then wait for A or B to be pressed.
  */
 
-#define OPTION_MENU_FLAG (1 << 15)
+// #define OPTION_MENU_FLAG (1 << 15)
 
-static EWRAM_DATA u16 sCurrItemAndOptionMenuCheck = 0;
+// static EWRAM_DATA u16 sCurrItemAndOptionMenuCheck = 0;
+static EWRAM_DATA bool8 sShowNoClockError = FALSE; // Set when New Game is chosen on the new main menu UI without a working clock
 
 static u32 InitMainMenu(bool8);
 static void Task_MainMenuCheckSaveFile(u8);
@@ -117,19 +123,20 @@ static void CreateMainMenuErrorWindow(const u8 *);
 static void ClearMainMenuWindowTilemap(const struct WindowTemplate *);
 static void Task_DisplayMainMenu(u8);
 static void Task_WaitForBatteryDryErrorWindow(u8);
-static void MainMenu_FormatSavegameText(void);
-static void HighlightSelectedMainMenuItem(enum PartyMenuType, u8, s16);
-static void Task_HandleMainMenuInput(u8);
-static void Task_HandleMainMenuAPressed(u8);
+// static void MainMenu_FormatSavegameText(void);
+// static void HighlightSelectedMainMenuItem(enum PartyMenuType, u8, s16);
+// static void Task_HandleMainMenuInput(u8);
+// static void Task_HandleMainMenuAPressed(u8);
 static void Task_HandleMainMenuBPressed(u8);
 static void Task_DisplayMainMenuInvalidActionError(u8);
+static void StartInvalidActionError(u8);
 static void LoadMainMenuWindowFrameTiles(u8, u16);
 static void DrawMainMenuWindowBorder(const struct WindowTemplate *, u16);
-static void Task_HighlightSelectedMainMenuItem(u8);
-static void MainMenu_FormatSavegamePlayer(void);
-static void MainMenu_FormatSavegamePokedex(void);
-static void MainMenu_FormatSavegameTime(void);
-static void MainMenu_FormatSavegameBadges(void);
+// static void Task_HighlightSelectedMainMenuItem(u8);
+// static void MainMenu_FormatSavegamePlayer(void);
+// static void MainMenu_FormatSavegamePokedex(void);
+// static void MainMenu_FormatSavegameTime(void);
+// static void MainMenu_FormatSavegameBadges(void);
 
 // .rodata
 
@@ -138,123 +145,124 @@ static const u8 gText_SaveFileErased[] = _("The save file has been erased\ndue t
 static const u8 gJPText_No1MSubCircuit[] = _("1Mサブきばんが ささっていません！");
 static const u8 gText_BatteryRunDry[] = _("The internal battery has run dry.\nThe game can be played.\pHowever, clock-based events will\nno longer occur.");
 
-static const u8 gText_MainMenuNewGame[] = _("NEW GAME");
-static const u8 gText_MainMenuContinue[] = _("CONTINUE");
-static const u8 gText_MainMenuOption[] = _("OPTION");
-static const u8 gText_MainMenuMysteryGift[] = _("MYSTERY GIFT");
-static const u8 gText_MainMenuMysteryGift2[] = _("MYSTERY GIFT");
-static const u8 gText_MainMenuMysteryEvents[] = _("MYSTERY EVENTS");
-static const u8 gText_WirelessNotConnected[] = _("The Wireless Adapter is not\nconnected.");
-static const u8 gText_MysteryGiftCantUse[] = _("MYSTERY GIFT can't be used while\nthe Wireless Adapter is attached.");
-static const u8 gText_MysteryEventsCantUse[] = _("MYSTERY EVENTS can't be used while\nthe Wireless Adapter is attached.");
+// static const u8 gText_MainMenuNewGame[] = _("NEW GAME");
+// static const u8 gText_MainMenuContinue[] = _("CONTINUE");
+// static const u8 gText_MainMenuOption[] = _("OPTION");
+// static const u8 gText_MainMenuMysteryGift[] = _("MYSTERY GIFT");
+// static const u8 gText_MainMenuMysteryGift2[] = _("MYSTERY GIFT");
+// static const u8 gText_MainMenuMysteryEvents[] = _("MYSTERY EVENTS");
+// static const u8 gText_WirelessNotConnected[] = _("The Wireless Adapter is not\nconnected.");
+// static const u8 gText_MysteryGiftCantUse[] = _("MYSTERY GIFT can't be used while\nthe Wireless Adapter is attached.");
+// static const u8 gText_MysteryEventsCantUse[] = _("MYSTERY EVENTS can't be used while\nthe Wireless Adapter is attached.");
 
-static const u8 gText_ContinueMenuPlayer[] = _("PLAYER");
-static const u8 gText_ContinueMenuTime[] = _("TIME");
-static const u8 gText_ContinueMenuPokedex[] = _("POKéDEX");
-static const u8 gText_ContinueMenuBadges[] = _("BADGES");
+// static const u8 gText_ContinueMenuPlayer[] = _("PLAYER");
+// static const u8 gText_ContinueMenuTime[] = _("TIME");
+// static const u8 gText_ContinueMenuPokedex[] = _("POKéDEX");
+// static const u8 gText_ContinueMenuBadges[] = _("BADGES");
 
-#define MENU_LEFT 2
-#define MENU_TOP_WIN0 1
-#define MENU_TOP_WIN1 5
-#define MENU_TOP_WIN2 1
-#define MENU_TOP_WIN3 9
-#define MENU_TOP_WIN4 13
-#define MENU_TOP_WIN5 17
-#define MENU_TOP_WIN6 21
-#define MENU_WIDTH 26
-#define MENU_HEIGHT_WIN0 2
-#define MENU_HEIGHT_WIN1 2
-#define MENU_HEIGHT_WIN2 6
-#define MENU_HEIGHT_WIN3 2
-#define MENU_HEIGHT_WIN4 2
-#define MENU_HEIGHT_WIN5 2
-#define MENU_HEIGHT_WIN6 2
+// #define MENU_LEFT 2
+// #define MENU_TOP_WIN0 1
+// #define MENU_TOP_WIN1 5
+// #define MENU_TOP_WIN2 1
+// #define MENU_TOP_WIN3 9
+// #define MENU_TOP_WIN4 13
+// #define MENU_TOP_WIN5 17
+// #define MENU_TOP_WIN6 21
+// #define MENU_WIDTH 26
+// #define MENU_HEIGHT_WIN0 2
+// #define MENU_HEIGHT_WIN1 2
+// #define MENU_HEIGHT_WIN2 6
+// #define MENU_HEIGHT_WIN3 2
+// #define MENU_HEIGHT_WIN4 2
+// #define MENU_HEIGHT_WIN5 2
+// #define MENU_HEIGHT_WIN6 2
 
 #define MENU_LEFT_ERROR 2
 #define MENU_TOP_ERROR 15
 #define MENU_WIDTH_ERROR 26
 #define MENU_HEIGHT_ERROR 4
 
-#define MENU_SHADOW_PADDING 1
+// #define MENU_SHADOW_PADDING 1
 
-#define MENU_WIN_HCOORDS WIN_RANGE(((MENU_LEFT - 1) * 8) + MENU_SHADOW_PADDING, (MENU_LEFT + MENU_WIDTH + 1) * 8 - MENU_SHADOW_PADDING)
-#define MENU_WIN_VCOORDS(n) WIN_RANGE(((MENU_TOP_WIN##n - 1) * 8) + MENU_SHADOW_PADDING, (MENU_TOP_WIN##n + MENU_HEIGHT_WIN##n + 1) * 8 - MENU_SHADOW_PADDING)
-#define MENU_SCROLL_SHIFT WIN_RANGE(32, 32)
+// #define MENU_WIN_HCOORDS WIN_RANGE(((MENU_LEFT - 1) * 8) + MENU_SHADOW_PADDING, (MENU_LEFT + MENU_WIDTH + 1) * 8 - MENU_SHADOW_PADDING)
+// #define MENU_WIN_VCOORDS(n) WIN_RANGE(((MENU_TOP_WIN##n - 1) * 8) + MENU_SHADOW_PADDING, (MENU_TOP_WIN##n + MENU_HEIGHT_WIN##n + 1) * 8 - MENU_SHADOW_PADDING)
+// #define MENU_SCROLL_SHIFT WIN_RANGE(32, 32)
 
 static const struct WindowTemplate sWindowTemplates_MainMenu[] =
 {
-    // No saved game
-    // NEW GAME
-    {
-        .bg = 0,
-        .tilemapLeft = MENU_LEFT,
-        .tilemapTop = MENU_TOP_WIN0,
-        .width = MENU_WIDTH,
-        .height = MENU_HEIGHT_WIN0,
-        .paletteNum = 15,
-        .baseBlock = 1
-    },
-    // OPTIONS
-    {
-        .bg = 0,
-        .tilemapLeft = MENU_LEFT,
-        .tilemapTop = MENU_TOP_WIN1,
-        .width = MENU_WIDTH,
-        .height = MENU_HEIGHT_WIN1,
-        .paletteNum = 15,
-        .baseBlock = 0x35
-    },
-    // Has saved game
-    // CONTINUE
-    {
-        .bg = 0,
-        .tilemapLeft = MENU_LEFT,
-        .tilemapTop = MENU_TOP_WIN2,
-        .width = MENU_WIDTH,
-        .height = MENU_HEIGHT_WIN2,
-        .paletteNum = 15,
-        .baseBlock = 1
-    },
-    // NEW GAME
-    {
-        .bg = 0,
-        .tilemapLeft = MENU_LEFT,
-        .tilemapTop = MENU_TOP_WIN3,
-        .width = MENU_WIDTH,
-        .height = MENU_HEIGHT_WIN3,
-        .paletteNum = 15,
-        .baseBlock = 0x9D
-    },
-    // OPTION / MYSTERY GIFT
-    {
-        .bg = 0,
-        .tilemapLeft = MENU_LEFT,
-        .tilemapTop = MENU_TOP_WIN4,
-        .width = MENU_WIDTH,
-        .height = MENU_HEIGHT_WIN4,
-        .paletteNum = 15,
-        .baseBlock = 0xD1
-    },
-    // OPTION / MYSTERY EVENTS
-    {
-        .bg = 0,
-        .tilemapLeft = MENU_LEFT,
-        .tilemapTop = MENU_TOP_WIN5,
-        .width = MENU_WIDTH,
-        .height = MENU_HEIGHT_WIN5,
-        .paletteNum = 15,
-        .baseBlock = 0x105
-    },
-    // OPTION
-    {
-        .bg = 0,
-        .tilemapLeft = MENU_LEFT,
-        .tilemapTop = MENU_TOP_WIN6,
-        .width = MENU_WIDTH,
-        .height = MENU_HEIGHT_WIN6,
-        .paletteNum = 15,
-        .baseBlock = 0x139
-    },
+    // Old text main menu, replaced by the new main menu UI (ui_main_menu.c)
+    // // No saved game
+    // // NEW GAME
+    // {
+    //     .bg = 0,
+    //     .tilemapLeft = MENU_LEFT,
+    //     .tilemapTop = MENU_TOP_WIN0,
+    //     .width = MENU_WIDTH,
+    //     .height = MENU_HEIGHT_WIN0,
+    //     .paletteNum = 15,
+    //     .baseBlock = 1
+    // },
+    // // OPTIONS
+    // {
+    //     .bg = 0,
+    //     .tilemapLeft = MENU_LEFT,
+    //     .tilemapTop = MENU_TOP_WIN1,
+    //     .width = MENU_WIDTH,
+    //     .height = MENU_HEIGHT_WIN1,
+    //     .paletteNum = 15,
+    //     .baseBlock = 0x35
+    // },
+    // // Has saved game
+    // // CONTINUE
+    // {
+    //     .bg = 0,
+    //     .tilemapLeft = MENU_LEFT,
+    //     .tilemapTop = MENU_TOP_WIN2,
+    //     .width = MENU_WIDTH,
+    //     .height = MENU_HEIGHT_WIN2,
+    //     .paletteNum = 15,
+    //     .baseBlock = 1
+    // },
+    // // NEW GAME
+    // {
+    //     .bg = 0,
+    //     .tilemapLeft = MENU_LEFT,
+    //     .tilemapTop = MENU_TOP_WIN3,
+    //     .width = MENU_WIDTH,
+    //     .height = MENU_HEIGHT_WIN3,
+    //     .paletteNum = 15,
+    //     .baseBlock = 0x9D
+    // },
+    // // OPTION / MYSTERY GIFT
+    // {
+    //     .bg = 0,
+    //     .tilemapLeft = MENU_LEFT,
+    //     .tilemapTop = MENU_TOP_WIN4,
+    //     .width = MENU_WIDTH,
+    //     .height = MENU_HEIGHT_WIN4,
+    //     .paletteNum = 15,
+    //     .baseBlock = 0xD1
+    // },
+    // // OPTION / MYSTERY EVENTS
+    // {
+    //     .bg = 0,
+    //     .tilemapLeft = MENU_LEFT,
+    //     .tilemapTop = MENU_TOP_WIN5,
+    //     .width = MENU_WIDTH,
+    //     .height = MENU_HEIGHT_WIN5,
+    //     .paletteNum = 15,
+    //     .baseBlock = 0x105
+    // },
+    // // OPTION
+    // {
+    //     .bg = 0,
+    //     .tilemapLeft = MENU_LEFT,
+    //     .tilemapTop = MENU_TOP_WIN6,
+    //     .width = MENU_WIDTH,
+    //     .height = MENU_HEIGHT_WIN6,
+    //     .paletteNum = 15,
+    //     .baseBlock = 0x139
+    // },
     // Error message window
     {
         .bg = 0,
@@ -268,11 +276,11 @@ static const struct WindowTemplate sWindowTemplates_MainMenu[] =
     DUMMY_WIN_TEMPLATE
 };
 
-static const u16 sMainMenuBgPal[] = INCGFX_U16("graphics/interface/main_menu_bg.pal", ".gbapal");
+// static const u16 sMainMenuBgPal[] = INCGFX_U16("graphics/interface/main_menu_bg.pal", ".gbapal");
 static const u16 sMainMenuTextPal[] = INCGFX_U16("graphics/interface/main_menu_text.pal", ".gbapal");
 
-static const u8 sTextColor_Headers[] = {TEXT_DYNAMIC_COLOR_1, TEXT_DYNAMIC_COLOR_2, TEXT_DYNAMIC_COLOR_3};
-static const u8 sTextColor_MenuInfo[] = {TEXT_DYNAMIC_COLOR_1, TEXT_COLOR_WHITE, TEXT_DYNAMIC_COLOR_3};
+// static const u8 sTextColor_Headers[] = {TEXT_DYNAMIC_COLOR_1, TEXT_DYNAMIC_COLOR_2, TEXT_DYNAMIC_COLOR_3};
+// static const u8 sTextColor_MenuInfo[] = {TEXT_DYNAMIC_COLOR_1, TEXT_COLOR_WHITE, TEXT_DYNAMIC_COLOR_3};
 
 static const struct BgTemplate sMainMenuBgTemplates[] = {
     {
@@ -295,7 +303,7 @@ static const struct BgTemplate sMainMenuBgTemplates[] = {
     }
 };
 
-static const struct ScrollArrowsTemplate sScrollArrowsTemplate_MainMenu = {2, 0x78, 8, 3, 0x78, 0x98, 3, 4, 1, 1, 0};
+// static const struct ScrollArrowsTemplate sScrollArrowsTemplate_MainMenu = {2, 0x78, 8, 3, 0x78, 0x98, 3, 4, 1, 1, 0};
 
 enum
 {
@@ -309,18 +317,19 @@ enum
 // This selects the one for starting a new game without a working clock.
 #define MENU_ERROR_NO_CLOCK (HAS_MYSTERY_EVENTS + 1)
 
-enum
-{
-    ACTION_NEW_GAME,
-    ACTION_CONTINUE,
-    ACTION_OPTION,
-    ACTION_MYSTERY_GIFT,
-    ACTION_MYSTERY_EVENTS,
-    ACTION_EREADER,
-    ACTION_INVALID
-};
+// enum
+// {
+//     ACTION_NEW_GAME,
+//     ACTION_CONTINUE,
+//     ACTION_OPTION,
+//     ACTION_MYSTERY_GIFT,
+//     ACTION_MYSTERY_EVENTS,
+//     ACTION_EREADER,
+//     ACTION_INVALID
+// };
 
 #define MAIN_MENU_BORDER_TILE   0x1D5
+#define WIN_ERROR               0
 
 static void CB2_MainMenu(void)
 {
@@ -367,16 +376,17 @@ static u32 InitMainMenu(bool8 returningFromOptionsMenu)
     DmaFill16(3, 0, (void *)(PLTT + 2), PLTT_SIZE - 2);
 
     ResetPaletteFade();
-    LoadPalette(sMainMenuBgPal, BG_PLTT_ID(0), PLTT_SIZE_4BPP);
+    // The new main menu UI fades itself in, so the screen stays black until it takes over.
+    // LoadPalette(sMainMenuBgPal, BG_PLTT_ID(0), PLTT_SIZE_4BPP);
     LoadPalette(sMainMenuTextPal, BG_PLTT_ID(15), PLTT_SIZE_4BPP);
     ScanlineEffect_Stop();
     ResetTasks();
     ResetSpriteData();
     FreeAllSpritePalettes();
-    if (returningFromOptionsMenu)
-        BeginNormalPaletteFade(PALETTES_ALL, 0, 0x10, 0, RGB_BLACK); // fade to black
-    else
-        BeginNormalPaletteFade(PALETTES_ALL, 0, 0x10, 0, RGB_WHITEALPHA); // fade to white
+    // if (returningFromOptionsMenu)
+    //     BeginNormalPaletteFade(PALETTES_ALL, 0, 0x10, 0, RGB_BLACK); // fade to black
+    // else
+    //     BeginNormalPaletteFade(PALETTES_ALL, 0, 0x10, 0, RGB_WHITEALPHA); // fade to white
     ResetBgsAndClearDma3BusyFlags(0);
     InitBgsFromTemplates(0, sMainMenuBgTemplates, ARRAY_COUNT(sMainMenuBgTemplates));
     ChangeBgX(0, 0, BG_COORD_SET);
@@ -401,19 +411,35 @@ static u32 InitMainMenu(bool8 returningFromOptionsMenu)
     SetGpuReg(REG_OFFSET_DISPCNT, DISPCNT_WIN0_ON | DISPCNT_OBJ_ON | DISPCNT_OBJ_1D_MAP);
     ShowBg(0);
     HideBg(1);
-    CreateTask(Task_MainMenuCheckSaveFile, 0);
+    // The save file and battery were already checked before the new main menu UI was opened.
+    CreateTask(sShowNoClockError ? Task_DisplayMainMenu : Task_MainMenuCheckSaveFile, 0);
 
     return 0;
 }
 
+// Starts a new game from the new main menu UI (ui_main_menu.c).
+void CB2_NewGameFromMainMenuUiLc(void)
+{
+    if (IsClockAvailableLc())
+    {
+        StartNewGameSceneLc();
+    }
+    else
+    {
+        // The clock is set at the start of the game, so it can't be started without one.
+        sShowNoClockError = TRUE;
+        InitMainMenu(FALSE);
+    }
+}
+
 #define tMenuType data[0]
 #define tCurrItem data[1]
-#define tItemCount data[12]
-#define tScrollArrowTaskId data[13]
-#define tIsScrolled data[14]
-#define tWirelessAdapterConnected data[15]
+// #define tItemCount data[12]
+// #define tScrollArrowTaskId data[13]
+// #define tIsScrolled data[14]
+// #define tWirelessAdapterConnected data[15]
 
-#define tArrowTaskIsScrolled data[15]   // For scroll indicator arrow task
+// #define tArrowTaskIsScrolled data[15]   // For scroll indicator arrow task
 
 static void Task_MainMenuCheckSaveFile(u8 taskId)
 {
@@ -429,8 +455,8 @@ static void Task_MainMenuCheckSaveFile(u8 taskId)
         SetGpuReg(REG_OFFSET_BLDALPHA, 0);
         SetGpuReg(REG_OFFSET_BLDY, 7);
 
-        if (IsWirelessAdapterConnected())
-            tWirelessAdapterConnected = TRUE;
+        // if (IsWirelessAdapterConnected())
+        //     tWirelessAdapterConnected = TRUE;
         switch (gSaveFileStatus)
         {
         case SAVE_STATUS_OK:
@@ -462,35 +488,35 @@ static void Task_MainMenuCheckSaveFile(u8 taskId)
             gTasks[taskId].func = Task_WaitForSaveFileErrorWindow;
             break;
         }
-        if (sCurrItemAndOptionMenuCheck & OPTION_MENU_FLAG)   // are we returning from the options menu?
-        {
-            switch (tMenuType)  // if so, highlight the OPTIONS item
-            {
-            case HAS_NO_SAVED_GAME:
-            case HAS_SAVED_GAME:
-                sCurrItemAndOptionMenuCheck = tMenuType + 1;
-                break;
-            case HAS_MYSTERY_GIFT:
-                sCurrItemAndOptionMenuCheck = 3;
-                break;
-            case HAS_MYSTERY_EVENTS:
-                sCurrItemAndOptionMenuCheck = 4;
-                break;
-            }
-        }
-        sCurrItemAndOptionMenuCheck &= ~OPTION_MENU_FLAG;  // turn off the "returning from options menu" flag
-        tCurrItem = sCurrItemAndOptionMenuCheck;
-        tItemCount = tMenuType + 2;
+        // if (sCurrItemAndOptionMenuCheck & OPTION_MENU_FLAG)   // are we returning from the options menu?
+        // {
+        //     switch (tMenuType)  // if so, highlight the OPTIONS item
+        //     {
+        //     case HAS_NO_SAVED_GAME:
+        //     case HAS_SAVED_GAME:
+        //         sCurrItemAndOptionMenuCheck = tMenuType + 1;
+        //         break;
+        //     case HAS_MYSTERY_GIFT:
+        //         sCurrItemAndOptionMenuCheck = 3;
+        //         break;
+        //     case HAS_MYSTERY_EVENTS:
+        //         sCurrItemAndOptionMenuCheck = 4;
+        //         break;
+        //     }
+        // }
+        // sCurrItemAndOptionMenuCheck &= ~OPTION_MENU_FLAG;  // turn off the "returning from options menu" flag
+        // tCurrItem = sCurrItemAndOptionMenuCheck;
+        // tItemCount = tMenuType + 2;
     }
 }
 
 static void Task_WaitForSaveFileErrorWindow(u8 taskId)
 {
     RunTextPrinters();
-    if (!IsTextPrinterActiveOnWindow(7) && (JOY_NEW(A_BUTTON)))
+    if (!IsTextPrinterActiveOnWindow(WIN_ERROR) && (JOY_NEW(A_BUTTON)))
     {
-        ClearWindowTilemap(7);
-        ClearMainMenuWindowTilemap(&sWindowTemplates_MainMenu[7]);
+        ClearWindowTilemap(WIN_ERROR);
+        ClearMainMenuWindowTilemap(&sWindowTemplates_MainMenu[WIN_ERROR]);
         gTasks[taskId].func = Task_MainMenuCheckBattery;
     }
 }
@@ -522,10 +548,10 @@ static void Task_MainMenuCheckBattery(u8 taskId)
 static void Task_WaitForBatteryDryErrorWindow(u8 taskId)
 {
     RunTextPrinters();
-    if (!IsTextPrinterActiveOnWindow(7) && (JOY_NEW(A_BUTTON)))
+    if (!IsTextPrinterActiveOnWindow(WIN_ERROR) && (JOY_NEW(A_BUTTON)))
     {
-        ClearWindowTilemap(7);
-        ClearMainMenuWindowTilemap(&sWindowTemplates_MainMenu[7]);
+        ClearWindowTilemap(WIN_ERROR);
+        ClearMainMenuWindowTilemap(&sWindowTemplates_MainMenu[WIN_ERROR]);
         gTasks[taskId].func = Task_DisplayMainMenu;
     }
 }
@@ -533,7 +559,7 @@ static void Task_WaitForBatteryDryErrorWindow(u8 taskId)
 static void Task_DisplayMainMenu(u8 taskId)
 {
     s16 *data = gTasks[taskId].data;
-    u16 palette;
+    // u16 palette;
 
     if (!gPaletteFade.active)
     {
@@ -545,375 +571,412 @@ static void Task_DisplayMainMenu(u8 taskId)
         SetGpuReg(REG_OFFSET_BLDALPHA, 0);
         SetGpuReg(REG_OFFSET_BLDY, 7);
 
-        palette = RGB_BLACK;
-        LoadPalette(&palette, BG_PLTT_ID(15) + 14, PLTT_SIZEOF(1));
-
-        palette = RGB_WHITE;
-        LoadPalette(&palette, BG_PLTT_ID(15) + 10, PLTT_SIZEOF(1));
-
-        palette = RGB(12, 12, 12);
-        LoadPalette(&palette, BG_PLTT_ID(15) + 11, PLTT_SIZEOF(1));
-
-        palette = RGB(26, 26, 25);
-        LoadPalette(&palette, BG_PLTT_ID(15) + 12, PLTT_SIZEOF(1));
-
-        // Note: If there is no save file, the save block is zeroed out,
-        // so the default gender is MALE.
-        if (gSaveBlock2Ptr->playerGender == MALE)
+        // The menu is drawn by the new main menu UI. Without a save file there is nothing to
+        // show on it, so the new game scene starts right away.
+        if (sShowNoClockError || (tMenuType == HAS_NO_SAVED_GAME && !IsClockAvailableLc()))
         {
-            palette = RGB(4, 16, 31);
-            LoadPalette(&palette, BG_PLTT_ID(15) + 1, PLTT_SIZEOF(1));
+            sShowNoClockError = FALSE;
+            tMenuType = MENU_ERROR_NO_CLOCK;
+            StartInvalidActionError(taskId);
         }
-        else
+        else if (tMenuType == HAS_NO_SAVED_GAME)
         {
-            palette = RGB(31, 3, 21);
-            LoadPalette(&palette, BG_PLTT_ID(15) + 1, PLTT_SIZEOF(1));
-        }
-
-        switch (gTasks[taskId].tMenuType)
-        {
-        case HAS_NO_SAVED_GAME:
-        default:
-            FillWindowPixelBuffer(0, PIXEL_FILL(0xA));
-            FillWindowPixelBuffer(1, PIXEL_FILL(0xA));
-            AddTextPrinterParameterized3(0, FONT_NORMAL, 0, 1, sTextColor_Headers, TEXT_SKIP_DRAW, gText_MainMenuNewGame);
-            AddTextPrinterParameterized3(1, FONT_NORMAL, 0, 1, sTextColor_Headers, TEXT_SKIP_DRAW, gText_MainMenuOption);
-            PutWindowTilemap(0);
-            PutWindowTilemap(1);
-            CopyWindowToVram(0, COPYWIN_GFX);
-            CopyWindowToVram(1, COPYWIN_GFX);
-            DrawMainMenuWindowBorder(&sWindowTemplates_MainMenu[0], MAIN_MENU_BORDER_TILE);
-            DrawMainMenuWindowBorder(&sWindowTemplates_MainMenu[1], MAIN_MENU_BORDER_TILE);
-            break;
-        case HAS_SAVED_GAME:
-            FillWindowPixelBuffer(2, PIXEL_FILL(0xA));
-            FillWindowPixelBuffer(3, PIXEL_FILL(0xA));
-            FillWindowPixelBuffer(4, PIXEL_FILL(0xA));
-            AddTextPrinterParameterized3(2, FONT_NORMAL, 0, 1, sTextColor_Headers, TEXT_SKIP_DRAW, gText_MainMenuContinue);
-            AddTextPrinterParameterized3(3, FONT_NORMAL, 0, 1, sTextColor_Headers, TEXT_SKIP_DRAW, gText_MainMenuNewGame);
-            AddTextPrinterParameterized3(4, FONT_NORMAL, 0, 1, sTextColor_Headers, TEXT_SKIP_DRAW, gText_MainMenuOption);
-            MainMenu_FormatSavegameText();
-            PutWindowTilemap(2);
-            PutWindowTilemap(3);
-            PutWindowTilemap(4);
-            CopyWindowToVram(2, COPYWIN_GFX);
-            CopyWindowToVram(3, COPYWIN_GFX);
-            CopyWindowToVram(4, COPYWIN_GFX);
-            DrawMainMenuWindowBorder(&sWindowTemplates_MainMenu[2], MAIN_MENU_BORDER_TILE);
-            DrawMainMenuWindowBorder(&sWindowTemplates_MainMenu[3], MAIN_MENU_BORDER_TILE);
-            DrawMainMenuWindowBorder(&sWindowTemplates_MainMenu[4], MAIN_MENU_BORDER_TILE);
-            break;
-        case HAS_MYSTERY_GIFT:
-            FillWindowPixelBuffer(2, PIXEL_FILL(0xA));
-            FillWindowPixelBuffer(3, PIXEL_FILL(0xA));
-            FillWindowPixelBuffer(4, PIXEL_FILL(0xA));
-            FillWindowPixelBuffer(5, PIXEL_FILL(0xA));
-            AddTextPrinterParameterized3(2, FONT_NORMAL, 0, 1, sTextColor_Headers, TEXT_SKIP_DRAW, gText_MainMenuContinue);
-            AddTextPrinterParameterized3(3, FONT_NORMAL, 0, 1, sTextColor_Headers, TEXT_SKIP_DRAW, gText_MainMenuNewGame);
-            AddTextPrinterParameterized3(4, FONT_NORMAL, 0, 1, sTextColor_Headers, TEXT_SKIP_DRAW, gText_MainMenuMysteryGift);
-            AddTextPrinterParameterized3(5, FONT_NORMAL, 0, 1, sTextColor_Headers, TEXT_SKIP_DRAW, gText_MainMenuOption);
-            MainMenu_FormatSavegameText();
-            PutWindowTilemap(2);
-            PutWindowTilemap(3);
-            PutWindowTilemap(4);
-            PutWindowTilemap(5);
-            CopyWindowToVram(2, COPYWIN_GFX);
-            CopyWindowToVram(3, COPYWIN_GFX);
-            CopyWindowToVram(4, COPYWIN_GFX);
-            CopyWindowToVram(5, COPYWIN_GFX);
-            DrawMainMenuWindowBorder(&sWindowTemplates_MainMenu[2], MAIN_MENU_BORDER_TILE);
-            DrawMainMenuWindowBorder(&sWindowTemplates_MainMenu[3], MAIN_MENU_BORDER_TILE);
-            DrawMainMenuWindowBorder(&sWindowTemplates_MainMenu[4], MAIN_MENU_BORDER_TILE);
-            DrawMainMenuWindowBorder(&sWindowTemplates_MainMenu[5], MAIN_MENU_BORDER_TILE);
-            break;
-        case HAS_MYSTERY_EVENTS:
-            FillWindowPixelBuffer(2, PIXEL_FILL(0xA));
-            FillWindowPixelBuffer(3, PIXEL_FILL(0xA));
-            FillWindowPixelBuffer(4, PIXEL_FILL(0xA));
-            FillWindowPixelBuffer(5, PIXEL_FILL(0xA));
-            FillWindowPixelBuffer(6, PIXEL_FILL(0xA));
-            AddTextPrinterParameterized3(2, FONT_NORMAL, 0, 1, sTextColor_Headers, TEXT_SKIP_DRAW, gText_MainMenuContinue);
-            AddTextPrinterParameterized3(3, FONT_NORMAL, 0, 1, sTextColor_Headers, TEXT_SKIP_DRAW, gText_MainMenuNewGame);
-            AddTextPrinterParameterized3(4, FONT_NORMAL, 0, 1, sTextColor_Headers, TEXT_SKIP_DRAW, gText_MainMenuMysteryGift2);
-            AddTextPrinterParameterized3(5, FONT_NORMAL, 0, 1, sTextColor_Headers, TEXT_SKIP_DRAW, gText_MainMenuMysteryEvents);
-            AddTextPrinterParameterized3(6, FONT_NORMAL, 0, 1, sTextColor_Headers, TEXT_SKIP_DRAW, gText_MainMenuOption);
-            MainMenu_FormatSavegameText();
-            PutWindowTilemap(2);
-            PutWindowTilemap(3);
-            PutWindowTilemap(4);
-            PutWindowTilemap(5);
-            PutWindowTilemap(6);
-            CopyWindowToVram(2, COPYWIN_GFX);
-            CopyWindowToVram(3, COPYWIN_GFX);
-            CopyWindowToVram(4, COPYWIN_GFX);
-            CopyWindowToVram(5, COPYWIN_GFX);
-            CopyWindowToVram(6, COPYWIN_GFX);
-            DrawMainMenuWindowBorder(&sWindowTemplates_MainMenu[2], MAIN_MENU_BORDER_TILE);
-            DrawMainMenuWindowBorder(&sWindowTemplates_MainMenu[3], MAIN_MENU_BORDER_TILE);
-            DrawMainMenuWindowBorder(&sWindowTemplates_MainMenu[4], MAIN_MENU_BORDER_TILE);
-            DrawMainMenuWindowBorder(&sWindowTemplates_MainMenu[5], MAIN_MENU_BORDER_TILE);
-            DrawMainMenuWindowBorder(&sWindowTemplates_MainMenu[6], MAIN_MENU_BORDER_TILE);
-            tScrollArrowTaskId = AddScrollIndicatorArrowPair(&sScrollArrowsTemplate_MainMenu, &sCurrItemAndOptionMenuCheck);
-            gTasks[tScrollArrowTaskId].func = Task_ScrollIndicatorArrowPairOnMainMenu;
-            if (sCurrItemAndOptionMenuCheck == 4)
-            {
-                ChangeBgY(0, 0x2000, BG_COORD_ADD);
-                ChangeBgY(1, 0x2000, BG_COORD_ADD);
-                tIsScrolled = TRUE;
-                gTasks[tScrollArrowTaskId].tArrowTaskIsScrolled = TRUE;
-            }
-            break;
-        }
-        gTasks[taskId].func = Task_HighlightSelectedMainMenuItem;
-    }
-}
-
-static void Task_HighlightSelectedMainMenuItem(u8 taskId)
-{
-    HighlightSelectedMainMenuItem(gTasks[taskId].tMenuType, gTasks[taskId].tCurrItem, gTasks[taskId].tIsScrolled);
-    gTasks[taskId].func = Task_HandleMainMenuInput;
-}
-
-static bool8 HandleMainMenuInput(u8 taskId)
-{
-    s16 *data = gTasks[taskId].data;
-
-    if (JOY_NEW(A_BUTTON))
-    {
-        PlaySE(SE_SELECT);
-        IsWirelessAdapterConnected();   // why bother calling this here? debug? Task_HandleMainMenuAPressed will check too
-        BeginNormalPaletteFade(PALETTES_ALL, 0, 0, 0x10, RGB_BLACK);
-        gTasks[taskId].func = Task_HandleMainMenuAPressed;
-    }
-    else if (JOY_NEW(B_BUTTON))
-    {
-        PlaySE(SE_SELECT);
-        BeginNormalPaletteFade(PALETTES_ALL, 0, 0, 0x10, RGB_WHITEALPHA);
-        SetGpuReg(REG_OFFSET_WIN0H, WIN_RANGE(0, DISPLAY_WIDTH));
-        SetGpuReg(REG_OFFSET_WIN0V, WIN_RANGE(0, DISPLAY_HEIGHT));
-        gTasks[taskId].func = Task_HandleMainMenuBPressed;
-    }
-    else if ((JOY_NEW(DPAD_UP)) && tCurrItem > 0)
-    {
-        if (tMenuType == HAS_MYSTERY_EVENTS && tIsScrolled == TRUE && tCurrItem == 1)
-        {
-            ChangeBgY(0, 0x2000, BG_COORD_SUB);
-            ChangeBgY(1, 0x2000, BG_COORD_SUB);
-            gTasks[tScrollArrowTaskId].tArrowTaskIsScrolled = tIsScrolled = FALSE;
-        }
-        tCurrItem--;
-        sCurrItemAndOptionMenuCheck = tCurrItem;
-        return TRUE;
-    }
-    else if ((JOY_NEW(DPAD_DOWN)) && tCurrItem < tItemCount - 1)
-    {
-        if (tMenuType == HAS_MYSTERY_EVENTS && tCurrItem == 3 && tIsScrolled == FALSE)
-        {
-            ChangeBgY(0, 0x2000, BG_COORD_ADD);
-            ChangeBgY(1, 0x2000, BG_COORD_ADD);
-            gTasks[tScrollArrowTaskId].tArrowTaskIsScrolled = tIsScrolled = TRUE;
-        }
-        tCurrItem++;
-        sCurrItemAndOptionMenuCheck = tCurrItem;
-        return TRUE;
-    }
-    return FALSE;
-}
-
-static void Task_HandleMainMenuInput(u8 taskId)
-{
-    if (HandleMainMenuInput(taskId))
-        gTasks[taskId].func = Task_HighlightSelectedMainMenuItem;
-}
-
-static void Task_HandleMainMenuAPressed(u8 taskId)
-{
-    bool8 wirelessAdapterConnected;
-    u8 action;
-
-    if (!gPaletteFade.active)
-    {
-        if (gTasks[taskId].tMenuType == HAS_MYSTERY_EVENTS)
-            RemoveScrollIndicatorArrowPair(gTasks[taskId].tScrollArrowTaskId);
-        ClearStdWindowAndFrame(0, TRUE);
-        ClearStdWindowAndFrame(1, TRUE);
-        ClearStdWindowAndFrame(2, TRUE);
-        ClearStdWindowAndFrame(3, TRUE);
-        ClearStdWindowAndFrame(4, TRUE);
-        ClearStdWindowAndFrame(5, TRUE);
-        ClearStdWindowAndFrame(6, TRUE);
-        ClearStdWindowAndFrame(7, TRUE);
-        wirelessAdapterConnected = IsWirelessAdapterConnected();
-        switch (gTasks[taskId].tMenuType)
-        {
-        case HAS_NO_SAVED_GAME:
-        default:
-            switch (gTasks[taskId].tCurrItem)
-            {
-            case 0:
-            default:
-                action = ACTION_NEW_GAME;
-                break;
-            case 1:
-                action = ACTION_OPTION;
-                break;
-            }
-            break;
-        case HAS_SAVED_GAME:
-            switch (gTasks[taskId].tCurrItem)
-            {
-            case 0:
-            default:
-                action = ACTION_CONTINUE;
-                break;
-            case 1:
-                action = ACTION_NEW_GAME;
-                break;
-            case 2:
-                action = ACTION_OPTION;
-                break;
-            }
-            break;
-        case HAS_MYSTERY_GIFT:
-            switch (gTasks[taskId].tCurrItem)
-            {
-            case 0:
-            default:
-                action = ACTION_CONTINUE;
-                break;
-            case 1:
-                action = ACTION_NEW_GAME;
-                break;
-            case 2:
-                action = ACTION_MYSTERY_GIFT;
-                if (!wirelessAdapterConnected)
-                {
-                    action = ACTION_INVALID;
-                    gTasks[taskId].tMenuType = HAS_NO_SAVED_GAME;
-                }
-                break;
-            case 3:
-                action = ACTION_OPTION;
-                break;
-            }
-            break;
-        case HAS_MYSTERY_EVENTS:
-            switch (gTasks[taskId].tCurrItem)
-            {
-            case 0:
-            default:
-                action = ACTION_CONTINUE;
-                break;
-            case 1:
-                action = ACTION_NEW_GAME;
-                break;
-            case 2:
-                if (gTasks[taskId].tWirelessAdapterConnected)
-                {
-                    action = ACTION_MYSTERY_GIFT;
-                    if (!wirelessAdapterConnected)
-                    {
-                        action = ACTION_INVALID;
-                        gTasks[taskId].tMenuType = HAS_NO_SAVED_GAME;
-                    }
-                }
-                else if (wirelessAdapterConnected)
-                {
-                    action = ACTION_INVALID;
-                    gTasks[taskId].tMenuType = HAS_SAVED_GAME;
-                }
-                else
-                {
-                    action = ACTION_EREADER;
-                }
-                break;
-            case 3:
-                if (wirelessAdapterConnected)
-                {
-                    action = ACTION_INVALID;
-                    gTasks[taskId].tMenuType = HAS_MYSTERY_GIFT;
-                }
-                else
-                {
-                    action = ACTION_MYSTERY_EVENTS;
-                }
-                break;
-            case 4:
-                action = ACTION_OPTION;
-                break;
-            }
-            break;
-        }
-        if (action == ACTION_NEW_GAME && !IsClockAvailableLc())
-        {
-            // The clock is set at the start of the game, so it can't be started without one.
-            action = ACTION_INVALID;
-            gTasks[taskId].tMenuType = MENU_ERROR_NO_CLOCK;
-        }
-        ChangeBgY(0, 0, BG_COORD_SET);
-        ChangeBgY(1, 0, BG_COORD_SET);
-        switch (action)
-        {
-        case ACTION_NEW_GAME:
-        default:
-            // Hand off to the FRLG-style Oak speech (oak_speech_lc.c).
             DestroyTask(taskId);
             FreeAllWindowBuffers();
-            sCurrItemAndOptionMenuCheck = 0;
             StartNewGameSceneLc();
-            return;
-        case ACTION_CONTINUE:
-            gPlttBufferUnfaded[0] = RGB_BLACK;
-            gPlttBufferFaded[0] = RGB_BLACK;
-            SetMainCallback2(CB2_ContinueSavedGame);
-            DestroyTask(taskId);
-            break;
-        case ACTION_OPTION:
-            gMain.savedCallback = CB2_ReinitMainMenu;
-            SetMainCallback2(CB2_InitOptionMenu);
-            DestroyTask(taskId);
-            break;
-        case ACTION_MYSTERY_GIFT:
-            SetMainCallback2(CB2_InitMysteryGift);
-            DestroyTask(taskId);
-            break;
-        case ACTION_MYSTERY_EVENTS:
-            SetMainCallback2(CB2_InitMysteryEventMenu);
-            DestroyTask(taskId);
-            break;
-        case ACTION_EREADER:
-            SetMainCallback2(CB2_InitEReader);
-            DestroyTask(taskId);
-            break;
-        case ACTION_INVALID:
-            gTasks[taskId].tCurrItem = 0;
-            gTasks[taskId].func = Task_DisplayMainMenuInvalidActionError;
-            gPlttBufferUnfaded[BG_PLTT_ID(15) + 1] = RGB_WHITE;
-            gPlttBufferFaded[BG_PLTT_ID(15) + 1] = RGB_WHITE;
-            SetGpuReg(REG_OFFSET_BG2HOFS, 0);
-            SetGpuReg(REG_OFFSET_BG2VOFS, 0);
-            SetGpuReg(REG_OFFSET_BG1HOFS, 0);
-            SetGpuReg(REG_OFFSET_BG1VOFS, 0);
-            SetGpuReg(REG_OFFSET_BG0HOFS, 0);
-            SetGpuReg(REG_OFFSET_BG0VOFS, 0);
-            BeginNormalPaletteFade(PALETTES_ALL, 0, 16, 0, RGB_BLACK);
-            return;
         }
-        FreeAllWindowBuffers();
-        if (action != ACTION_OPTION)
-            sCurrItemAndOptionMenuCheck = 0;
         else
-            sCurrItemAndOptionMenuCheck |= OPTION_MENU_FLAG;  // entering the options menu
+        {
+            gTasks[taskId].func = Task_OpenMainMenu;
+        }
+
+        // Old text main menu, replaced by the new main menu UI (ui_main_menu.c)
+        // palette = RGB_BLACK;
+        // LoadPalette(&palette, BG_PLTT_ID(15) + 14, PLTT_SIZEOF(1));
+
+        // palette = RGB_WHITE;
+        // LoadPalette(&palette, BG_PLTT_ID(15) + 10, PLTT_SIZEOF(1));
+
+        // palette = RGB(12, 12, 12);
+        // LoadPalette(&palette, BG_PLTT_ID(15) + 11, PLTT_SIZEOF(1));
+
+        // palette = RGB(26, 26, 25);
+        // LoadPalette(&palette, BG_PLTT_ID(15) + 12, PLTT_SIZEOF(1));
+
+        // // Note: If there is no save file, the save block is zeroed out,
+        // // so the default gender is MALE.
+        // if (gSaveBlock2Ptr->playerGender == MALE)
+        // {
+        //     palette = RGB(4, 16, 31);
+        //     LoadPalette(&palette, BG_PLTT_ID(15) + 1, PLTT_SIZEOF(1));
+        // }
+        // else
+        // {
+        //     palette = RGB(31, 3, 21);
+        //     LoadPalette(&palette, BG_PLTT_ID(15) + 1, PLTT_SIZEOF(1));
+        // }
+
+        // switch (gTasks[taskId].tMenuType)
+        // {
+        // case HAS_NO_SAVED_GAME:
+        // default:
+        //     FillWindowPixelBuffer(0, PIXEL_FILL(0xA));
+        //     FillWindowPixelBuffer(1, PIXEL_FILL(0xA));
+        //     AddTextPrinterParameterized3(0, FONT_NORMAL, 0, 1, sTextColor_Headers, TEXT_SKIP_DRAW, gText_MainMenuNewGame);
+        //     AddTextPrinterParameterized3(1, FONT_NORMAL, 0, 1, sTextColor_Headers, TEXT_SKIP_DRAW, gText_MainMenuOption);
+        //     PutWindowTilemap(0);
+        //     PutWindowTilemap(1);
+        //     CopyWindowToVram(0, COPYWIN_GFX);
+        //     CopyWindowToVram(1, COPYWIN_GFX);
+        //     DrawMainMenuWindowBorder(&sWindowTemplates_MainMenu[0], MAIN_MENU_BORDER_TILE);
+        //     DrawMainMenuWindowBorder(&sWindowTemplates_MainMenu[1], MAIN_MENU_BORDER_TILE);
+        //     break;
+        // case HAS_SAVED_GAME:
+        //     FillWindowPixelBuffer(2, PIXEL_FILL(0xA));
+        //     FillWindowPixelBuffer(3, PIXEL_FILL(0xA));
+        //     FillWindowPixelBuffer(4, PIXEL_FILL(0xA));
+        //     AddTextPrinterParameterized3(2, FONT_NORMAL, 0, 1, sTextColor_Headers, TEXT_SKIP_DRAW, gText_MainMenuContinue);
+        //     AddTextPrinterParameterized3(3, FONT_NORMAL, 0, 1, sTextColor_Headers, TEXT_SKIP_DRAW, gText_MainMenuNewGame);
+        //     AddTextPrinterParameterized3(4, FONT_NORMAL, 0, 1, sTextColor_Headers, TEXT_SKIP_DRAW, gText_MainMenuOption);
+        //     MainMenu_FormatSavegameText();
+        //     PutWindowTilemap(2);
+        //     PutWindowTilemap(3);
+        //     PutWindowTilemap(4);
+        //     CopyWindowToVram(2, COPYWIN_GFX);
+        //     CopyWindowToVram(3, COPYWIN_GFX);
+        //     CopyWindowToVram(4, COPYWIN_GFX);
+        //     DrawMainMenuWindowBorder(&sWindowTemplates_MainMenu[2], MAIN_MENU_BORDER_TILE);
+        //     DrawMainMenuWindowBorder(&sWindowTemplates_MainMenu[3], MAIN_MENU_BORDER_TILE);
+        //     DrawMainMenuWindowBorder(&sWindowTemplates_MainMenu[4], MAIN_MENU_BORDER_TILE);
+        //     break;
+        // case HAS_MYSTERY_GIFT:
+        //     FillWindowPixelBuffer(2, PIXEL_FILL(0xA));
+        //     FillWindowPixelBuffer(3, PIXEL_FILL(0xA));
+        //     FillWindowPixelBuffer(4, PIXEL_FILL(0xA));
+        //     FillWindowPixelBuffer(5, PIXEL_FILL(0xA));
+        //     AddTextPrinterParameterized3(2, FONT_NORMAL, 0, 1, sTextColor_Headers, TEXT_SKIP_DRAW, gText_MainMenuContinue);
+        //     AddTextPrinterParameterized3(3, FONT_NORMAL, 0, 1, sTextColor_Headers, TEXT_SKIP_DRAW, gText_MainMenuNewGame);
+        //     AddTextPrinterParameterized3(4, FONT_NORMAL, 0, 1, sTextColor_Headers, TEXT_SKIP_DRAW, gText_MainMenuMysteryGift);
+        //     AddTextPrinterParameterized3(5, FONT_NORMAL, 0, 1, sTextColor_Headers, TEXT_SKIP_DRAW, gText_MainMenuOption);
+        //     MainMenu_FormatSavegameText();
+        //     PutWindowTilemap(2);
+        //     PutWindowTilemap(3);
+        //     PutWindowTilemap(4);
+        //     PutWindowTilemap(5);
+        //     CopyWindowToVram(2, COPYWIN_GFX);
+        //     CopyWindowToVram(3, COPYWIN_GFX);
+        //     CopyWindowToVram(4, COPYWIN_GFX);
+        //     CopyWindowToVram(5, COPYWIN_GFX);
+        //     DrawMainMenuWindowBorder(&sWindowTemplates_MainMenu[2], MAIN_MENU_BORDER_TILE);
+        //     DrawMainMenuWindowBorder(&sWindowTemplates_MainMenu[3], MAIN_MENU_BORDER_TILE);
+        //     DrawMainMenuWindowBorder(&sWindowTemplates_MainMenu[4], MAIN_MENU_BORDER_TILE);
+        //     DrawMainMenuWindowBorder(&sWindowTemplates_MainMenu[5], MAIN_MENU_BORDER_TILE);
+        //     break;
+        // case HAS_MYSTERY_EVENTS:
+        //     FillWindowPixelBuffer(2, PIXEL_FILL(0xA));
+        //     FillWindowPixelBuffer(3, PIXEL_FILL(0xA));
+        //     FillWindowPixelBuffer(4, PIXEL_FILL(0xA));
+        //     FillWindowPixelBuffer(5, PIXEL_FILL(0xA));
+        //     FillWindowPixelBuffer(6, PIXEL_FILL(0xA));
+        //     AddTextPrinterParameterized3(2, FONT_NORMAL, 0, 1, sTextColor_Headers, TEXT_SKIP_DRAW, gText_MainMenuContinue);
+        //     AddTextPrinterParameterized3(3, FONT_NORMAL, 0, 1, sTextColor_Headers, TEXT_SKIP_DRAW, gText_MainMenuNewGame);
+        //     AddTextPrinterParameterized3(4, FONT_NORMAL, 0, 1, sTextColor_Headers, TEXT_SKIP_DRAW, gText_MainMenuMysteryGift2);
+        //     AddTextPrinterParameterized3(5, FONT_NORMAL, 0, 1, sTextColor_Headers, TEXT_SKIP_DRAW, gText_MainMenuMysteryEvents);
+        //     AddTextPrinterParameterized3(6, FONT_NORMAL, 0, 1, sTextColor_Headers, TEXT_SKIP_DRAW, gText_MainMenuOption);
+        //     MainMenu_FormatSavegameText();
+        //     PutWindowTilemap(2);
+        //     PutWindowTilemap(3);
+        //     PutWindowTilemap(4);
+        //     PutWindowTilemap(5);
+        //     PutWindowTilemap(6);
+        //     CopyWindowToVram(2, COPYWIN_GFX);
+        //     CopyWindowToVram(3, COPYWIN_GFX);
+        //     CopyWindowToVram(4, COPYWIN_GFX);
+        //     CopyWindowToVram(5, COPYWIN_GFX);
+        //     CopyWindowToVram(6, COPYWIN_GFX);
+        //     DrawMainMenuWindowBorder(&sWindowTemplates_MainMenu[2], MAIN_MENU_BORDER_TILE);
+        //     DrawMainMenuWindowBorder(&sWindowTemplates_MainMenu[3], MAIN_MENU_BORDER_TILE);
+        //     DrawMainMenuWindowBorder(&sWindowTemplates_MainMenu[4], MAIN_MENU_BORDER_TILE);
+        //     DrawMainMenuWindowBorder(&sWindowTemplates_MainMenu[5], MAIN_MENU_BORDER_TILE);
+        //     DrawMainMenuWindowBorder(&sWindowTemplates_MainMenu[6], MAIN_MENU_BORDER_TILE);
+        //     tScrollArrowTaskId = AddScrollIndicatorArrowPair(&sScrollArrowsTemplate_MainMenu, &sCurrItemAndOptionMenuCheck);
+        //     gTasks[tScrollArrowTaskId].func = Task_ScrollIndicatorArrowPairOnMainMenu;
+        //     if (sCurrItemAndOptionMenuCheck == 4)
+        //     {
+        //         ChangeBgY(0, 0x2000, BG_COORD_ADD);
+        //         ChangeBgY(1, 0x2000, BG_COORD_ADD);
+        //         tIsScrolled = TRUE;
+        //         gTasks[tScrollArrowTaskId].tArrowTaskIsScrolled = TRUE;
+        //     }
+        //     break;
+        // }
+        // gTasks[taskId].func = Task_HighlightSelectedMainMenuItem;
     }
+}
+
+// Old text main menu, replaced by the new main menu UI (ui_main_menu.c)
+// static void Task_HighlightSelectedMainMenuItem(u8 taskId)
+// {
+//     HighlightSelectedMainMenuItem(gTasks[taskId].tMenuType, gTasks[taskId].tCurrItem, gTasks[taskId].tIsScrolled);
+//     gTasks[taskId].func = Task_HandleMainMenuInput;
+// }
+
+// static bool8 HandleMainMenuInput(u8 taskId)
+// {
+//     s16 *data = gTasks[taskId].data;
+
+//     if (JOY_NEW(A_BUTTON))
+//     {
+//         PlaySE(SE_SELECT);
+//         IsWirelessAdapterConnected();   // why bother calling this here? debug? Task_HandleMainMenuAPressed will check too
+//         BeginNormalPaletteFade(PALETTES_ALL, 0, 0, 0x10, RGB_BLACK);
+//         gTasks[taskId].func = Task_HandleMainMenuAPressed;
+//     }
+//     else if (JOY_NEW(B_BUTTON))
+//     {
+//         PlaySE(SE_SELECT);
+//         BeginNormalPaletteFade(PALETTES_ALL, 0, 0, 0x10, RGB_WHITEALPHA);
+//         SetGpuReg(REG_OFFSET_WIN0H, WIN_RANGE(0, DISPLAY_WIDTH));
+//         SetGpuReg(REG_OFFSET_WIN0V, WIN_RANGE(0, DISPLAY_HEIGHT));
+//         gTasks[taskId].func = Task_HandleMainMenuBPressed;
+//     }
+//     else if ((JOY_NEW(DPAD_UP)) && tCurrItem > 0)
+//     {
+//         if (tMenuType == HAS_MYSTERY_EVENTS && tIsScrolled == TRUE && tCurrItem == 1)
+//         {
+//             ChangeBgY(0, 0x2000, BG_COORD_SUB);
+//             ChangeBgY(1, 0x2000, BG_COORD_SUB);
+//             gTasks[tScrollArrowTaskId].tArrowTaskIsScrolled = tIsScrolled = FALSE;
+//         }
+//         tCurrItem--;
+//         sCurrItemAndOptionMenuCheck = tCurrItem;
+//         return TRUE;
+//     }
+//     else if ((JOY_NEW(DPAD_DOWN)) && tCurrItem < tItemCount - 1)
+//     {
+//         if (tMenuType == HAS_MYSTERY_EVENTS && tCurrItem == 3 && tIsScrolled == FALSE)
+//         {
+//             ChangeBgY(0, 0x2000, BG_COORD_ADD);
+//             ChangeBgY(1, 0x2000, BG_COORD_ADD);
+//             gTasks[tScrollArrowTaskId].tArrowTaskIsScrolled = tIsScrolled = TRUE;
+//         }
+//         tCurrItem++;
+//         sCurrItemAndOptionMenuCheck = tCurrItem;
+//         return TRUE;
+//     }
+//     return FALSE;
+// }
+
+// static void Task_HandleMainMenuInput(u8 taskId)
+// {
+//     if (HandleMainMenuInput(taskId))
+//         gTasks[taskId].func = Task_HighlightSelectedMainMenuItem;
+// }
+
+// static void Task_HandleMainMenuAPressed(u8 taskId)
+// {
+//     bool8 wirelessAdapterConnected;
+//     u8 action;
+
+//     if (!gPaletteFade.active)
+//     {
+//         if (gTasks[taskId].tMenuType == HAS_MYSTERY_EVENTS)
+//             RemoveScrollIndicatorArrowPair(gTasks[taskId].tScrollArrowTaskId);
+//         ClearStdWindowAndFrame(0, TRUE);
+//         ClearStdWindowAndFrame(1, TRUE);
+//         ClearStdWindowAndFrame(2, TRUE);
+//         ClearStdWindowAndFrame(3, TRUE);
+//         ClearStdWindowAndFrame(4, TRUE);
+//         ClearStdWindowAndFrame(5, TRUE);
+//         ClearStdWindowAndFrame(6, TRUE);
+//         ClearStdWindowAndFrame(7, TRUE);
+//         wirelessAdapterConnected = IsWirelessAdapterConnected();
+//         switch (gTasks[taskId].tMenuType)
+//         {
+//         case HAS_NO_SAVED_GAME:
+//         default:
+//             switch (gTasks[taskId].tCurrItem)
+//             {
+//             case 0:
+//             default:
+//                 action = ACTION_NEW_GAME;
+//                 break;
+//             case 1:
+//                 action = ACTION_OPTION;
+//                 break;
+//             }
+//             break;
+//         case HAS_SAVED_GAME:
+//             switch (gTasks[taskId].tCurrItem)
+//             {
+//             case 0:
+//             default:
+//                 action = ACTION_CONTINUE;
+//                 break;
+//             case 1:
+//                 action = ACTION_NEW_GAME;
+//                 break;
+//             case 2:
+//                 action = ACTION_OPTION;
+//                 break;
+//             }
+//             break;
+//         case HAS_MYSTERY_GIFT:
+//             switch (gTasks[taskId].tCurrItem)
+//             {
+//             case 0:
+//             default:
+//                 action = ACTION_CONTINUE;
+//                 break;
+//             case 1:
+//                 action = ACTION_NEW_GAME;
+//                 break;
+//             case 2:
+//                 action = ACTION_MYSTERY_GIFT;
+//                 if (!wirelessAdapterConnected)
+//                 {
+//                     action = ACTION_INVALID;
+//                     gTasks[taskId].tMenuType = HAS_NO_SAVED_GAME;
+//                 }
+//                 break;
+//             case 3:
+//                 action = ACTION_OPTION;
+//                 break;
+//             }
+//             break;
+//         case HAS_MYSTERY_EVENTS:
+//             switch (gTasks[taskId].tCurrItem)
+//             {
+//             case 0:
+//             default:
+//                 action = ACTION_CONTINUE;
+//                 break;
+//             case 1:
+//                 action = ACTION_NEW_GAME;
+//                 break;
+//             case 2:
+//                 if (gTasks[taskId].tWirelessAdapterConnected)
+//                 {
+//                     action = ACTION_MYSTERY_GIFT;
+//                     if (!wirelessAdapterConnected)
+//                     {
+//                         action = ACTION_INVALID;
+//                         gTasks[taskId].tMenuType = HAS_NO_SAVED_GAME;
+//                     }
+//                 }
+//                 else if (wirelessAdapterConnected)
+//                 {
+//                     action = ACTION_INVALID;
+//                     gTasks[taskId].tMenuType = HAS_SAVED_GAME;
+//                 }
+//                 else
+//                 {
+//                     action = ACTION_EREADER;
+//                 }
+//                 break;
+//             case 3:
+//                 if (wirelessAdapterConnected)
+//                 {
+//                     action = ACTION_INVALID;
+//                     gTasks[taskId].tMenuType = HAS_MYSTERY_GIFT;
+//                 }
+//                 else
+//                 {
+//                     action = ACTION_MYSTERY_EVENTS;
+//                 }
+//                 break;
+//             case 4:
+//                 action = ACTION_OPTION;
+//                 break;
+//             }
+//             break;
+//         }
+//         if (action == ACTION_NEW_GAME && !IsClockAvailableLc())
+//         {
+//             // The clock is set at the start of the game, so it can't be started without one.
+//             action = ACTION_INVALID;
+//             gTasks[taskId].tMenuType = MENU_ERROR_NO_CLOCK;
+//         }
+//         ChangeBgY(0, 0, BG_COORD_SET);
+//         ChangeBgY(1, 0, BG_COORD_SET);
+//         switch (action)
+//         {
+//         case ACTION_NEW_GAME:
+//         default:
+//             // Hand off to the FRLG-style Oak speech (oak_speech_lc.c).
+//             DestroyTask(taskId);
+//             FreeAllWindowBuffers();
+//             sCurrItemAndOptionMenuCheck = 0;
+//             StartNewGameSceneLc();
+//             return;
+//         case ACTION_CONTINUE:
+//             gPlttBufferUnfaded[0] = RGB_BLACK;
+//             gPlttBufferFaded[0] = RGB_BLACK;
+//             SetMainCallback2(CB2_ContinueSavedGame);
+//             DestroyTask(taskId);
+//             break;
+//         case ACTION_OPTION:
+//             gMain.savedCallback = CB2_ReinitMainMenu;
+//             SetMainCallback2(CB2_InitOptionMenu);
+//             DestroyTask(taskId);
+//             break;
+//         case ACTION_MYSTERY_GIFT:
+//             SetMainCallback2(CB2_InitMysteryGift);
+//             DestroyTask(taskId);
+//             break;
+//         case ACTION_MYSTERY_EVENTS:
+//             SetMainCallback2(CB2_InitMysteryEventMenu);
+//             DestroyTask(taskId);
+//             break;
+//         case ACTION_EREADER:
+//             SetMainCallback2(CB2_InitEReader);
+//             DestroyTask(taskId);
+//             break;
+//         case ACTION_INVALID:
+//             gTasks[taskId].tCurrItem = 0;
+//             gTasks[taskId].func = Task_DisplayMainMenuInvalidActionError;
+//             gPlttBufferUnfaded[BG_PLTT_ID(15) + 1] = RGB_WHITE;
+//             gPlttBufferFaded[BG_PLTT_ID(15) + 1] = RGB_WHITE;
+//             SetGpuReg(REG_OFFSET_BG2HOFS, 0);
+//             SetGpuReg(REG_OFFSET_BG2VOFS, 0);
+//             SetGpuReg(REG_OFFSET_BG1HOFS, 0);
+//             SetGpuReg(REG_OFFSET_BG1VOFS, 0);
+//             SetGpuReg(REG_OFFSET_BG0HOFS, 0);
+//             SetGpuReg(REG_OFFSET_BG0VOFS, 0);
+//             BeginNormalPaletteFade(PALETTES_ALL, 0, 16, 0, RGB_BLACK);
+//             return;
+//         }
+//         FreeAllWindowBuffers();
+//         if (action != ACTION_OPTION)
+//             sCurrItemAndOptionMenuCheck = 0;
+//         else
+//             sCurrItemAndOptionMenuCheck |= OPTION_MENU_FLAG;  // entering the options menu
+//     }
+// }
+
+// Fades in the error message that tMenuType selects in Task_DisplayMainMenuInvalidActionError.
+static void StartInvalidActionError(u8 taskId)
+{
+    gTasks[taskId].tCurrItem = 0;
+    gTasks[taskId].func = Task_DisplayMainMenuInvalidActionError;
+    gPlttBufferUnfaded[BG_PLTT_ID(15) + 1] = RGB_WHITE;
+    gPlttBufferFaded[BG_PLTT_ID(15) + 1] = RGB_WHITE;
+    SetGpuReg(REG_OFFSET_BG2HOFS, 0);
+    SetGpuReg(REG_OFFSET_BG2VOFS, 0);
+    SetGpuReg(REG_OFFSET_BG1HOFS, 0);
+    SetGpuReg(REG_OFFSET_BG1VOFS, 0);
+    SetGpuReg(REG_OFFSET_BG0HOFS, 0);
+    SetGpuReg(REG_OFFSET_BG0VOFS, 0);
+    BeginNormalPaletteFade(PALETTES_ALL, 0, 16, 0, RGB_BLACK);
 }
 
 static void Task_HandleMainMenuBPressed(u8 taskId)
 {
     if (!gPaletteFade.active)
     {
-        if (gTasks[taskId].tMenuType == HAS_MYSTERY_EVENTS)
-            RemoveScrollIndicatorArrowPair(gTasks[taskId].tScrollArrowTaskId);
-        sCurrItemAndOptionMenuCheck = 0;
+        // if (gTasks[taskId].tMenuType == HAS_MYSTERY_EVENTS)
+        //     RemoveScrollIndicatorArrowPair(gTasks[taskId].tScrollArrowTaskId);
+        // sCurrItemAndOptionMenuCheck = 0;
         FreeAllWindowBuffers();
         SetMainCallback2(CB2_InitTitleScreen);
         DestroyTask(taskId);
@@ -928,15 +991,15 @@ static void Task_DisplayMainMenuInvalidActionError(u8 taskId)
         FillBgTilemapBufferRect_Palette0(0, 0, 0, 0, DISPLAY_TILE_WIDTH, DISPLAY_TILE_HEIGHT);
         switch (gTasks[taskId].tMenuType)
         {
-        case 0:
-            CreateMainMenuErrorWindow(gText_WirelessNotConnected);
-            break;
-        case 1:
-            CreateMainMenuErrorWindow(gText_MysteryGiftCantUse);
-            break;
-        case 2:
-            CreateMainMenuErrorWindow(gText_MysteryEventsCantUse);
-            break;
+        // case 0:
+        //     CreateMainMenuErrorWindow(gText_WirelessNotConnected);
+        //     break;
+        // case 1:
+        //     CreateMainMenuErrorWindow(gText_MysteryGiftCantUse);
+        //     break;
+        // case 2:
+        //     CreateMainMenuErrorWindow(gText_MysteryEventsCantUse);
+        //     break;
         case MENU_ERROR_NO_CLOCK:
             CreateMainMenuErrorWindow(gText_ClockNotWorkingLc);
             break;
@@ -949,7 +1012,7 @@ static void Task_DisplayMainMenuInvalidActionError(u8 taskId)
         break;
     case 2:
         RunTextPrinters();
-        if (!IsTextPrinterActiveOnWindow(7))
+        if (!IsTextPrinterActiveOnWindow(WIN_ERROR))
             gTasks[taskId].tCurrItem++;
         break;
     case 3:
@@ -964,170 +1027,172 @@ static void Task_DisplayMainMenuInvalidActionError(u8 taskId)
 
 #undef tMenuType
 #undef tCurrItem
-#undef tItemCount
-#undef tScrollArrowTaskId
-#undef tIsScrolled
-#undef tWirelessAdapterConnected
+// #undef tItemCount
+// #undef tScrollArrowTaskId
+// #undef tIsScrolled
+// #undef tWirelessAdapterConnected
 
-#undef tArrowTaskIsScrolled
+// #undef tArrowTaskIsScrolled
 
-static void HighlightSelectedMainMenuItem(enum PartyMenuType menuType, u8 selectedMenuItem, s16 isScrolled)
-{
-    SetGpuReg(REG_OFFSET_WIN0H, MENU_WIN_HCOORDS);
+// Old text main menu, replaced by the new main menu UI (ui_main_menu.c)
+// static void HighlightSelectedMainMenuItem(enum PartyMenuType menuType, u8 selectedMenuItem, s16 isScrolled)
+// {
+//     SetGpuReg(REG_OFFSET_WIN0H, MENU_WIN_HCOORDS);
 
-    switch (menuType)
-    {
-    case HAS_NO_SAVED_GAME:
-    default:
-        switch (selectedMenuItem)
-        {
-        case 0:
-        default:
-            SetGpuReg(REG_OFFSET_WIN0V, MENU_WIN_VCOORDS(0));
-            break;
-        case 1:
-            SetGpuReg(REG_OFFSET_WIN0V, MENU_WIN_VCOORDS(1));
-            break;
-        }
-        break;
-    case HAS_SAVED_GAME:
-        switch (selectedMenuItem)
-        {
-        case 0:
-        default:
-            SetGpuReg(REG_OFFSET_WIN0V, MENU_WIN_VCOORDS(2));
-            break;
-        case 1:
-            SetGpuReg(REG_OFFSET_WIN0V, MENU_WIN_VCOORDS(3));
-            break;
-        case 2:
-            SetGpuReg(REG_OFFSET_WIN0V, MENU_WIN_VCOORDS(4));
-            break;
-        }
-        break;
-    case HAS_MYSTERY_GIFT:
-        switch (selectedMenuItem)
-        {
-        case 0:
-        default:
-            SetGpuReg(REG_OFFSET_WIN0V, MENU_WIN_VCOORDS(2));
-            break;
-        case 1:
-            SetGpuReg(REG_OFFSET_WIN0V, MENU_WIN_VCOORDS(3));
-            break;
-        case 2:
-            SetGpuReg(REG_OFFSET_WIN0V, MENU_WIN_VCOORDS(4));
-            break;
-        case 3:
-            SetGpuReg(REG_OFFSET_WIN0V, MENU_WIN_VCOORDS(5));
-            break;
-        }
-        break;
-    case HAS_MYSTERY_EVENTS:
-        switch (selectedMenuItem)
-        {
-        case 0:
-        default:
-            SetGpuReg(REG_OFFSET_WIN0V, MENU_WIN_VCOORDS(2));
-            break;
-        case 1:
-            if (isScrolled)
-                SetGpuReg(REG_OFFSET_WIN0V, MENU_WIN_VCOORDS(3) - MENU_SCROLL_SHIFT);
-            else
-                SetGpuReg(REG_OFFSET_WIN0V, MENU_WIN_VCOORDS(3));
-            break;
-        case 2:
-            if (isScrolled)
-                SetGpuReg(REG_OFFSET_WIN0V, MENU_WIN_VCOORDS(4) - MENU_SCROLL_SHIFT);
-            else
-                SetGpuReg(REG_OFFSET_WIN0V, MENU_WIN_VCOORDS(4));
-            break;
-        case 3:
-            if (isScrolled)
-                SetGpuReg(REG_OFFSET_WIN0V, MENU_WIN_VCOORDS(5) - MENU_SCROLL_SHIFT);
-            else
-                SetGpuReg(REG_OFFSET_WIN0V, MENU_WIN_VCOORDS(5));
-            break;
-        case 4:
-            SetGpuReg(REG_OFFSET_WIN0V, MENU_WIN_VCOORDS(6) - MENU_SCROLL_SHIFT);
-            break;
-        }
-        break;
-    }
-}
+//     switch (menuType)
+//     {
+//     case HAS_NO_SAVED_GAME:
+//     default:
+//         switch (selectedMenuItem)
+//         {
+//         case 0:
+//         default:
+//             SetGpuReg(REG_OFFSET_WIN0V, MENU_WIN_VCOORDS(0));
+//             break;
+//         case 1:
+//             SetGpuReg(REG_OFFSET_WIN0V, MENU_WIN_VCOORDS(1));
+//             break;
+//         }
+//         break;
+//     case HAS_SAVED_GAME:
+//         switch (selectedMenuItem)
+//         {
+//         case 0:
+//         default:
+//             SetGpuReg(REG_OFFSET_WIN0V, MENU_WIN_VCOORDS(2));
+//             break;
+//         case 1:
+//             SetGpuReg(REG_OFFSET_WIN0V, MENU_WIN_VCOORDS(3));
+//             break;
+//         case 2:
+//             SetGpuReg(REG_OFFSET_WIN0V, MENU_WIN_VCOORDS(4));
+//             break;
+//         }
+//         break;
+//     case HAS_MYSTERY_GIFT:
+//         switch (selectedMenuItem)
+//         {
+//         case 0:
+//         default:
+//             SetGpuReg(REG_OFFSET_WIN0V, MENU_WIN_VCOORDS(2));
+//             break;
+//         case 1:
+//             SetGpuReg(REG_OFFSET_WIN0V, MENU_WIN_VCOORDS(3));
+//             break;
+//         case 2:
+//             SetGpuReg(REG_OFFSET_WIN0V, MENU_WIN_VCOORDS(4));
+//             break;
+//         case 3:
+//             SetGpuReg(REG_OFFSET_WIN0V, MENU_WIN_VCOORDS(5));
+//             break;
+//         }
+//         break;
+//     case HAS_MYSTERY_EVENTS:
+//         switch (selectedMenuItem)
+//         {
+//         case 0:
+//         default:
+//             SetGpuReg(REG_OFFSET_WIN0V, MENU_WIN_VCOORDS(2));
+//             break;
+//         case 1:
+//             if (isScrolled)
+//                 SetGpuReg(REG_OFFSET_WIN0V, MENU_WIN_VCOORDS(3) - MENU_SCROLL_SHIFT);
+//             else
+//                 SetGpuReg(REG_OFFSET_WIN0V, MENU_WIN_VCOORDS(3));
+//             break;
+//         case 2:
+//             if (isScrolled)
+//                 SetGpuReg(REG_OFFSET_WIN0V, MENU_WIN_VCOORDS(4) - MENU_SCROLL_SHIFT);
+//             else
+//                 SetGpuReg(REG_OFFSET_WIN0V, MENU_WIN_VCOORDS(4));
+//             break;
+//         case 3:
+//             if (isScrolled)
+//                 SetGpuReg(REG_OFFSET_WIN0V, MENU_WIN_VCOORDS(5) - MENU_SCROLL_SHIFT);
+//             else
+//                 SetGpuReg(REG_OFFSET_WIN0V, MENU_WIN_VCOORDS(5));
+//             break;
+//         case 4:
+//             SetGpuReg(REG_OFFSET_WIN0V, MENU_WIN_VCOORDS(6) - MENU_SCROLL_SHIFT);
+//             break;
+//         }
+//         break;
+//     }
+// }
 static void CreateMainMenuErrorWindow(const u8 *str)
 {
-    FillWindowPixelBuffer(7, PIXEL_FILL(1));
-    AddTextPrinterParameterized(7, FONT_NORMAL, str, 0, 1, 2, 0);
-    PutWindowTilemap(7);
-    CopyWindowToVram(7, COPYWIN_GFX);
-    DrawMainMenuWindowBorder(&sWindowTemplates_MainMenu[7], MAIN_MENU_BORDER_TILE);
+    FillWindowPixelBuffer(WIN_ERROR, PIXEL_FILL(1));
+    AddTextPrinterParameterized(WIN_ERROR, FONT_NORMAL, str, 0, 1, 2, 0);
+    PutWindowTilemap(WIN_ERROR);
+    CopyWindowToVram(WIN_ERROR, COPYWIN_GFX);
+    DrawMainMenuWindowBorder(&sWindowTemplates_MainMenu[WIN_ERROR], MAIN_MENU_BORDER_TILE);
     SetGpuReg(REG_OFFSET_WIN0H, WIN_RANGE(9, DISPLAY_WIDTH - 9));
     SetGpuReg(REG_OFFSET_WIN0V, WIN_RANGE(113, DISPLAY_HEIGHT - 1));
 }
 
-static void MainMenu_FormatSavegameText(void)
-{
-    MainMenu_FormatSavegamePlayer();
-    MainMenu_FormatSavegamePokedex();
-    MainMenu_FormatSavegameTime();
-    MainMenu_FormatSavegameBadges();
-}
+// Old text main menu, replaced by the new main menu UI (ui_main_menu.c)
+// static void MainMenu_FormatSavegameText(void)
+// {
+//     MainMenu_FormatSavegamePlayer();
+//     MainMenu_FormatSavegamePokedex();
+//     MainMenu_FormatSavegameTime();
+//     MainMenu_FormatSavegameBadges();
+// }
 
-static void MainMenu_FormatSavegamePlayer(void)
-{
-    StringExpandPlaceholders(gStringVar4, gText_ContinueMenuPlayer);
-    AddTextPrinterParameterized3(2, FONT_NORMAL, 0, 17, sTextColor_MenuInfo, TEXT_SKIP_DRAW, gStringVar4);
-    AddTextPrinterParameterized3(2, FONT_NORMAL, GetStringRightAlignXOffset(FONT_NORMAL, gSaveBlock2Ptr->playerName, 100), 17, sTextColor_MenuInfo, TEXT_SKIP_DRAW, gSaveBlock2Ptr->playerName);
-}
+// static void MainMenu_FormatSavegamePlayer(void)
+// {
+//     StringExpandPlaceholders(gStringVar4, gText_ContinueMenuPlayer);
+//     AddTextPrinterParameterized3(2, FONT_NORMAL, 0, 17, sTextColor_MenuInfo, TEXT_SKIP_DRAW, gStringVar4);
+//     AddTextPrinterParameterized3(2, FONT_NORMAL, GetStringRightAlignXOffset(FONT_NORMAL, gSaveBlock2Ptr->playerName, 100), 17, sTextColor_MenuInfo, TEXT_SKIP_DRAW, gSaveBlock2Ptr->playerName);
+// }
 
-static void MainMenu_FormatSavegameTime(void)
-{
-    u8 str[0x20];
-    u8 *ptr;
+// static void MainMenu_FormatSavegameTime(void)
+// {
+//     u8 str[0x20];
+//     u8 *ptr;
 
-    StringExpandPlaceholders(gStringVar4, gText_ContinueMenuTime);
-    AddTextPrinterParameterized3(2, FONT_NORMAL, 0x6C, 17, sTextColor_MenuInfo, TEXT_SKIP_DRAW, gStringVar4);
-    ptr = ConvertIntToDecimalStringN(str, gSaveBlock2Ptr->playTimeHours, STR_CONV_MODE_LEFT_ALIGN, 3);
-    *ptr = 0xF0;
-    ConvertIntToDecimalStringN(ptr + 1, gSaveBlock2Ptr->playTimeMinutes, STR_CONV_MODE_LEADING_ZEROS, 2);
-    AddTextPrinterParameterized3(2, FONT_NORMAL, GetStringRightAlignXOffset(FONT_NORMAL, str, 0xD0), 17, sTextColor_MenuInfo, TEXT_SKIP_DRAW, str);
-}
+//     StringExpandPlaceholders(gStringVar4, gText_ContinueMenuTime);
+//     AddTextPrinterParameterized3(2, FONT_NORMAL, 0x6C, 17, sTextColor_MenuInfo, TEXT_SKIP_DRAW, gStringVar4);
+//     ptr = ConvertIntToDecimalStringN(str, gSaveBlock2Ptr->playTimeHours, STR_CONV_MODE_LEFT_ALIGN, 3);
+//     *ptr = 0xF0;
+//     ConvertIntToDecimalStringN(ptr + 1, gSaveBlock2Ptr->playTimeMinutes, STR_CONV_MODE_LEADING_ZEROS, 2);
+//     AddTextPrinterParameterized3(2, FONT_NORMAL, GetStringRightAlignXOffset(FONT_NORMAL, str, 0xD0), 17, sTextColor_MenuInfo, TEXT_SKIP_DRAW, str);
+// }
 
-static void MainMenu_FormatSavegamePokedex(void)
-{
-    u8 str[0x20];
-    u16 dexCount;
+// static void MainMenu_FormatSavegamePokedex(void)
+// {
+//     u8 str[0x20];
+//     u16 dexCount;
 
-    if (FlagGet(FLAG_SYS_POKEDEX_GET) == TRUE)
-    {
-        if (IsNationalPokedexEnabled())
-            dexCount = GetNationalPokedexCount(FLAG_GET_CAUGHT);
-        else
-            dexCount = GetRegionalPokedexCount(FLAG_GET_CAUGHT);
-        StringExpandPlaceholders(gStringVar4, gText_ContinueMenuPokedex);
-        AddTextPrinterParameterized3(2, FONT_NORMAL, 0, 33, sTextColor_MenuInfo, TEXT_SKIP_DRAW, gStringVar4);
-        ConvertIntToDecimalStringN(str, dexCount, STR_CONV_MODE_LEFT_ALIGN, 4);
-        AddTextPrinterParameterized3(2, FONT_NORMAL, GetStringRightAlignXOffset(FONT_NORMAL, str, 100), 33, sTextColor_MenuInfo, TEXT_SKIP_DRAW, str);
-    }
-}
+//     if (FlagGet(FLAG_SYS_POKEDEX_GET) == TRUE)
+//     {
+//         if (IsNationalPokedexEnabled())
+//             dexCount = GetNationalPokedexCount(FLAG_GET_CAUGHT);
+//         else
+//             dexCount = GetRegionalPokedexCount(FLAG_GET_CAUGHT);
+//         StringExpandPlaceholders(gStringVar4, gText_ContinueMenuPokedex);
+//         AddTextPrinterParameterized3(2, FONT_NORMAL, 0, 33, sTextColor_MenuInfo, TEXT_SKIP_DRAW, gStringVar4);
+//         ConvertIntToDecimalStringN(str, dexCount, STR_CONV_MODE_LEFT_ALIGN, 4);
+//         AddTextPrinterParameterized3(2, FONT_NORMAL, GetStringRightAlignXOffset(FONT_NORMAL, str, 100), 33, sTextColor_MenuInfo, TEXT_SKIP_DRAW, str);
+//     }
+// }
 
-static void MainMenu_FormatSavegameBadges(void)
-{
-    u8 str[0x20];
-    u8 badgeCount = 0;
-    u32 i;
+// static void MainMenu_FormatSavegameBadges(void)
+// {
+//     u8 str[0x20];
+//     u8 badgeCount = 0;
+//     u32 i;
 
-    for (i = FLAG_BADGE01_GET; i < FLAG_BADGE01_GET + NUM_BADGES; i++)
-    {
-        if (FlagGet(i))
-            badgeCount++;
-    }
-    StringExpandPlaceholders(gStringVar4, gText_ContinueMenuBadges);
-    AddTextPrinterParameterized3(2, FONT_NORMAL, 0x6C, 33, sTextColor_MenuInfo, TEXT_SKIP_DRAW, gStringVar4);
-    ConvertIntToDecimalStringN(str, badgeCount, STR_CONV_MODE_LEADING_ZEROS, 1);
-    AddTextPrinterParameterized3(2, FONT_NORMAL, GetStringRightAlignXOffset(FONT_NORMAL, str, 0xD0), 33, sTextColor_MenuInfo, TEXT_SKIP_DRAW, str);
-}
+//     for (i = FLAG_BADGE01_GET; i < FLAG_BADGE01_GET + NUM_BADGES; i++)
+//     {
+//         if (FlagGet(i))
+//             badgeCount++;
+//     }
+//     StringExpandPlaceholders(gStringVar4, gText_ContinueMenuBadges);
+//     AddTextPrinterParameterized3(2, FONT_NORMAL, 0x6C, 33, sTextColor_MenuInfo, TEXT_SKIP_DRAW, gStringVar4);
+//     ConvertIntToDecimalStringN(str, badgeCount, STR_CONV_MODE_LEADING_ZEROS, 1);
+//     AddTextPrinterParameterized3(2, FONT_NORMAL, GetStringRightAlignXOffset(FONT_NORMAL, str, 0xD0), 33, sTextColor_MenuInfo, TEXT_SKIP_DRAW, str);
+// }
 
 static void LoadMainMenuWindowFrameTiles(u8 bgId, u16 tileOffset)
 {

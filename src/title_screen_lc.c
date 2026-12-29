@@ -305,7 +305,7 @@ static void Task_TitleScreenPhase3(u8 taskId)
     {
         PlayCryInternal(SPECIES_SUICUNE, 0, 120, 10, 0);
         FadeOutBGM(4);
-        BeginNormalPaletteFade(PALETTES_ALL, 0, 0, 16, RGB_WHITEALPHA);
+        BeginNormalPaletteFade(PALETTES_ALL, 0, 0, 16, RGB_BLACK);
         SetMainCallback2(CB2_GoToMainMenu);
     }
     else
