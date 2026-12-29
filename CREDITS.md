@@ -79,3 +79,4 @@ Also thanks to all the hard work put into [pokemerald](https://github.com/pret/p
 
 [Triple layer metatiles](https://github.com/pret/pokeemerald/wiki/Triple-layer-metatiles)  
 [Multi region support (pokeemerald-expansion PR #9764)](https://github.com/rh-hideout/pokeemerald-expansion/pull/9764) by FosterProgramming, based on work by Starkiller4011  
+[Sword & Shield Summary Screen](https://github.com/montmoguri/pokeemerald-expansion/wiki/Sword-&-Shield-Summary-Screen) by Montblanc (montmoguri), based on RavePossum's [BW Summary Screen](https://github.com/ravepossum/pokeemerald-expansion/tree/bw_summary_screen_expansion). Additional credits: Vexx (auto-format code), Buffelsaft (IV/EV code), Dizzyegg (nature color code), Zeturic (wrapping summary screen), Greenphx9 (pokefirered reference), Skeli (heart indicator graphic, based on Unbound), Zatsu (Tera type icons)  
