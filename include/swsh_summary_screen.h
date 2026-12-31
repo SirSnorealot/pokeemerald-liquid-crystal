@@ -47,7 +47,7 @@ General tilemap setup
 BG3 - scrolling grid background (or not scrolling if you turned the config off)
 BG2 - static header, page indicator and prompt bar overlayed on scrolling BG
 BG1 - page panels, and the move info panel on the moves pages
-BG0 - text windows and the conditions graph
+BG0 - text windows, the conditions graph and the ribbon icons on the ribbons page
 
 BG scrolling speed can be modified by altering the value parameter
 of the ChangeBgX and ChangeBgY functions in VBlank()

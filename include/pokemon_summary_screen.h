@@ -45,6 +45,7 @@ enum PokemonSummaryScreenPage
 #if SWSH_SUMMARY_SHOW_CONTEST_PAGES
     PSS_PAGE_CONDITIONS,
 #endif
+    PSS_PAGE_RIBBONS,
     PSS_PAGE_MEMO,
 #endif
     PSS_PAGE_COUNT,

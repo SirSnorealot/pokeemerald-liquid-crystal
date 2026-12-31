@@ -144,6 +144,9 @@ static const u8 sSummaryConditionToLineLength[MAX_CONDITION + 1] =
 #define PSS_DATA_WINDOW_MEMO_NOTE           0
 #define PSS_DATA_WINDOW_MEMO_EXP            1
 
+// Dynamic fields for the Pokémon Ribbons page
+#define PSS_DATA_WINDOW_RIBBONS_INFO        0   // ribbon count, or the selected ribbon's description
+
 // Guard page data windows, which are indices into sMonSummaryScreen->windowIds
 #define PSS_DATA_WINDOW_COUNT               2
 
@@ -166,6 +169,40 @@ static const u8 sSummaryConditionToLineLength[MAX_CONDITION + 1] =
 #define CONTEST_HEART_FRAMES                (CONTEST_HEART_STATS * CONTEST_HEARTS_PER_ROW)
 #define CONTEST_HEART_FRAME_TILES           4
 #define MON_CHARACTERISTIC_COUNT            (6 * 5)
+
+// Ribbons page. The grid is laid out like the Pokégear's ribbon screen: normal ribbons
+// fill the first rows in order, gift ribbons start on a row of their own below them.
+#define RIBBONS_PER_ROW                     9
+#define GIFT_RIBBON_ROW                     (1 + (FIRST_GIFT_RIBBON / RIBBONS_PER_ROW))
+#define GIFT_RIBBON_START_POS               (RIBBONS_PER_ROW * GIFT_RIBBON_ROW)
+#define RIBBON_GRID_ROWS                    (GIFT_RIBBON_ROW + 1)
+#define RIBBON_GRID_LEFT                    1   // in tiles
+#define RIBBON_GRID_TOP                     4
+#define RIBBON_ICON_TILES_W                 2
+#define RIBBON_ICON_TILES_H                 2
+#define RIBBON_ICON_GFX_TILES               2   // 8x16, the right half of an icon is its left half flipped
+#define RIBBON_ICON_BIG_SIZE                (4 * 4 * TILE_SIZE_4BPP)
+#define RIBBON_ICON_PAL_COUNT               5
+#define RIBBON_ICON_BG_PAL                  2   // BG palettes 2-6
+#define RIBBON_DESCRIPTION_LINES            2
+
+// Icons in ribbons/icons.png and ribbons/icons_big.png, 0 at the top
+enum RibbonGfx
+{
+    RIBBONGFX_CHAMPION,
+    RIBBONGFX_CONTEST_NORMAL,
+    RIBBONGFX_CONTEST_SUPER,
+    RIBBONGFX_CONTEST_HYPER,
+    RIBBONGFX_CONTEST_MASTER,
+    RIBBONGFX_WINNING,
+    RIBBONGFX_VICTORY,
+    RIBBONGFX_ARTIST,
+    RIBBONGFX_EFFORT,
+    RIBBONGFX_GIFT_1,
+    RIBBONGFX_GIFT_2,
+    RIBBONGFX_GIFT_3,
+    RIBBONGFX_COUNT,
+};
 
 // Default font, see PrintTextOnWindow
 #define PSS_DEFAULT_FONT                    FONT_SHORT_NARROW
@@ -193,6 +230,7 @@ enum SwShSummarySprites
     SWSH_SPRITE_ARR_ID_SPD_GRADE,
     SWSH_SPRITE_ARR_ID_SPE_GRADE,
     SWSH_SPRITE_ARR_ID_TERA_TYPE,
+    SWSH_SPRITE_ARR_ID_RIBBON, // zoomed-in icon of the ribbon selected on the ribbons page
     SWSH_SPRITE_ARR_ID_TYPE, // 2 for mon types, 5 for move types(4 moves and 1 to learn), used interchangeably, because mon types and move types aren't shown on the same screen
     SWSH_SPRITE_ARR_ID_MOVE_SLOT = SWSH_SPRITE_ARR_ID_TYPE + TYPE_ICON_SPRITE_COUNT,
     SWSH_SPRITE_ARR_ID_MOVE_CURSOR = SWSH_SPRITE_ARR_ID_MOVE_SLOT + (MOVE_SLOT_SPRITES_COUNT * MOVE_SLOT_COUNT),
@@ -360,6 +398,13 @@ static EWRAM_DATA struct PokemonSummaryScreenData
     bool8 promptCached;
     u8 heldItemDescFontId;
     u8 heldItemDesc[HELD_ITEM_DESC_LENGTH];
+    // ribbons page
+    u8 ribbonIds[FIRST_GIFT_RIBBON];
+    u8 giftRibbonIds[NUM_GIFT_RIBBONS];
+    u8 numNormalRibbons;
+    u8 numGiftRibbons;
+    u8 normalRibbonLastRowStart;
+    u8 selectedRibbonPos;       // position in the grid, gift ribbons start at GIFT_RIBBON_START_POS
     // mon switch: vars for staging and swap
     bool8 deferDraw;            // during mon switch, text prints and copies are recorded, not sent to VRAM
     u32 windowsToCopy;          // windows to copy at swap, bit per window id
@@ -494,6 +539,12 @@ static void PrintContestMovesPageText(void);
 static void Task_PrintContestMoves(u8);
 static void PrintMemoPageText(void);
 static void Task_PrintMemoPage(u8);
+static void PrintRibbonsPageText(void);
+static void Task_PrintRibbonsPage(u8);
+static void ClearRibbonIcons(void);
+static void SwitchToRibbonSelection(u8);
+static void Task_HandleInput_RibbonSelect(u8);
+static void SpriteCB_WaitForRibbonAnimation(struct Sprite *);
 static void PrintMoveNameAndPP(enum MoveSlot);
 static void StageMoveSlotText(u8);
 static void CopyMoveSlotCanvasesToSprites(void);
@@ -707,6 +758,7 @@ static const u32 sSummaryPage_ContestMoves_Tilemap[] = INCGFX_U32("graphics/summ
 #if SWSH_SUMMARY_SHOW_CONTEST_PAGES
 static const u32 sSummaryPage_Conditions_Tilemap[]   = INCGFX_U32("graphics/summary_screen/swsh/page_conditions.bin", ".smolTM");
 #endif
+static const u32 sSummaryPage_Ribbons_Tilemap[]      = INCGFX_U32("graphics/summary_screen/swsh/page_ribbons.bin", ".smolTM");
 static const u32 sSummaryPage_Memo_Tilemap[]         = INCGFX_U32("graphics/summary_screen/swsh/page_memo.bin", ".smolTM");
 static const u32 sBoxHeldItem_Tilemap[]              = INCGFX_U32("graphics/summary_screen/swsh/box_held_item.bin", ".smolTM");
 static const u32 sBoxAbility_Tilemap[]               = INCGFX_U32("graphics/summary_screen/swsh/box_ability.bin", ".smolTM");
@@ -733,6 +785,24 @@ static const u16 sMoveSlot_Pals[]                   = INCGFX_U16("graphics/summa
 #if SWSH_SUMMARY_SWSH_TYPE_ICONS == TRUE && SWSH_SUMMARY_SWSH_TYPE_ICONS_SV_PAL == TRUE
     static const u16 sMoveTypes_Pal[] = INCGFX_U16("graphics/summary_screen/swsh/tera_types.png", ".gbapal");
 #endif
+
+// ribbon icons, shared with the Pokégear's ribbon screen
+static const u32 sRibbonIconsSmall_Gfx[]            = INCGFX_U32("graphics/pokegear/ribbons/icons.png", ".4bpp.smol");
+static const u32 sRibbonIconsBig_Gfx[]              = INCGFX_U32("graphics/pokegear/ribbons/icons_big.png", ".4bpp");
+static const u16 sRibbonIcons1_Pal[]                = INCGFX_U16("graphics/pokegear/ribbons/icons1.pal", ".gbapal");
+static const u16 sRibbonIcons2_Pal[]                = INCGFX_U16("graphics/pokegear/ribbons/icons2.pal", ".gbapal");
+static const u16 sRibbonIcons3_Pal[]                = INCGFX_U16("graphics/pokegear/ribbons/icons3.pal", ".gbapal");
+static const u16 sRibbonIcons4_Pal[]                = INCGFX_U16("graphics/pokegear/ribbons/icons4.pal", ".gbapal");
+static const u16 sRibbonIcons5_Pal[]                = INCGFX_U16("graphics/pokegear/ribbons/icons5.pal", ".gbapal");
+
+static const u16 *const sRibbonIcons_Pals[RIBBON_ICON_PAL_COUNT] =
+{
+    sRibbonIcons1_Pal,
+    sRibbonIcons2_Pal,
+    sRibbonIcons3_Pal,
+    sRibbonIcons4_Pal,
+    sRibbonIcons5_Pal,
+};
 
 
 static const struct BgTemplate sBgTemplates[] =
@@ -983,21 +1053,54 @@ static const struct WindowTemplate sPageMemoTemplate[] =
     },
 };
 
+#define WIN_RIBBONS_INFO_W              18
+#define WIN_RIBBONS_INFO_H              4
+#define WIN_RIBBONS_INFO_TILES          (WIN_RIBBONS_INFO_W * WIN_RIBBONS_INFO_H)
+#define WIN_RIBBONS_INFO_BASE           PSS_PAGE_WIN_BASE
+
+#define PSS_PAGE_RIBBONS_END            (WIN_RIBBONS_INFO_BASE + WIN_RIBBONS_INFO_TILES)
+
+// The small ribbon icons are drawn straight on BG0, their tiles sit in char base 0 above every page's window tiles
+#define RIBBON_ICONS_BASE_TILE          400
+#define RIBBON_ICONS_TILES              (RIBBONGFX_COUNT * RIBBON_ICON_GFX_TILES)
+
+static const struct WindowTemplate sPageRibbonsTemplate[] =
+{
+    [PSS_DATA_WINDOW_RIBBONS_INFO] = {
+        .bg = 0,
+        .tilemapLeft = 1,
+        .tilemapTop = 13,
+        .width = WIN_RIBBONS_INFO_W,
+        .height = WIN_RIBBONS_INFO_H,
+        .paletteNum = 1,
+        .baseBlock = WIN_RIBBONS_INFO_BASE,
+    },
+};
+
 STATIC_ASSERT(ARRAY_COUNT(sPageInfoTemplate) <= PSS_DATA_WINDOW_COUNT, PssPageInfoWindowSlots);
 STATIC_ASSERT(ARRAY_COUNT(sPageSkillsTemplate) <= PSS_DATA_WINDOW_COUNT, PssPageSkillsWindowSlots);
 STATIC_ASSERT(ARRAY_COUNT(sPageMovesTemplate) <= PSS_DATA_WINDOW_COUNT, PssPageMovesWindowSlots);
 STATIC_ASSERT(ARRAY_COUNT(sPageMemoTemplate) <= PSS_DATA_WINDOW_COUNT, PssPageMemoWindowSlots);
+STATIC_ASSERT(ARRAY_COUNT(sPageRibbonsTemplate) <= PSS_DATA_WINDOW_COUNT, PssPageRibbonsWindowSlots);
 
 STATIC_ASSERT(PSS_PAGE_INFO_END <= PSS_CHAR_BASE_TILES, PssPageInfoTilesOverflow);
 STATIC_ASSERT(PSS_PAGE_SKILLS_END <= PSS_CHAR_BASE_TILES, PssPageSkillsTilesOverflow);
 STATIC_ASSERT(PSS_PAGE_MOVES_END <= PSS_CHAR_BASE_TILES, PssPageMovesTilesOverflow);
 STATIC_ASSERT(PSS_PAGE_MEMO_END <= PSS_CHAR_BASE_TILES, PssPageMemoTilesOverflow);
+STATIC_ASSERT(PSS_PAGE_INFO_END <= RIBBON_ICONS_BASE_TILE
+           && PSS_PAGE_SKILLS_END <= RIBBON_ICONS_BASE_TILE
+           && PSS_PAGE_MOVES_END <= RIBBON_ICONS_BASE_TILE
+           && PSS_PAGE_MEMO_END <= RIBBON_ICONS_BASE_TILE
+           && PSS_PAGE_RIBBONS_END <= RIBBON_ICONS_BASE_TILE
+           && RIBBON_ICONS_BASE_TILE + RIBBON_ICONS_TILES <= PSS_CHAR_BASE_TILES, RibbonIconTilesInsideBg0Windows);
 STATIC_ASSERT(WIN_PROMPT_BASE + WIN_PROMPT_TILES <= PSS_CHAR_BASE_2_WIN_LIMIT, PssBg2WindowTilesOverflow);
 #if SWSH_SUMMARY_SHOW_CONTEST_PAGES
 STATIC_ASSERT(PSS_PAGE_INFO_END <= SUMMARY_GRAPH_FILL_TILE
            && PSS_PAGE_SKILLS_END <= SUMMARY_GRAPH_FILL_TILE
            && PSS_PAGE_MOVES_END <= SUMMARY_GRAPH_FILL_TILE
-           && PSS_PAGE_MEMO_END <= SUMMARY_GRAPH_FILL_TILE, GraphFillTileInsideBg0Windows);
+           && PSS_PAGE_MEMO_END <= SUMMARY_GRAPH_FILL_TILE
+           && PSS_PAGE_RIBBONS_END <= SUMMARY_GRAPH_FILL_TILE, GraphFillTileInsideBg0Windows);
+STATIC_ASSERT(SUMMARY_GRAPH_FILL_TILE < RIBBON_ICONS_BASE_TILE, GraphFillTileInsideRibbonIconTiles);
 #endif
 
 enum {
@@ -1029,6 +1132,7 @@ static const u32 *const sPageBg1Tilemaps[] =
     [PSS_PAGE_CONDITIONS] = sSummaryPage_Conditions_Tilemap,
 #endif
     [PSS_PAGE_CONTEST_MOVES] = sSummaryPage_ContestMoves_Tilemap,
+    [PSS_PAGE_RIBBONS] = sSummaryPage_Ribbons_Tilemap,
     [PSS_PAGE_MEMO] = sSummaryPage_Memo_Tilemap,
 };
 
@@ -1041,6 +1145,7 @@ static void (*const sTextPrinterFunctions[])(void) =
     [PSS_PAGE_CONDITIONS] = PrintConditionsPageText,
 #endif
     [PSS_PAGE_CONTEST_MOVES] = PrintContestMovesPageText,
+    [PSS_PAGE_RIBBONS] = PrintRibbonsPageText,
     [PSS_PAGE_MEMO] = PrintMemoPageText,
 };
 
@@ -1053,6 +1158,7 @@ static void (*const sTextPrinterTasks[])(u8 taskId) =
     [PSS_PAGE_CONDITIONS] = Task_PrintConditionsPage,
 #endif
     [PSS_PAGE_CONTEST_MOVES] = Task_PrintContestMoves,
+    [PSS_PAGE_RIBBONS] = Task_PrintRibbonsPage,
     [PSS_PAGE_MEMO] = Task_PrintMemoPage,
 };
 
@@ -1081,10 +1187,12 @@ static void (*const sTextPrinterTasks[])(u8 taskId) =
 #define TAG_PAGE_ARROWS         30030
 #define TAG_CONTEST_HEARTS      30031
 #define TAG_MOVE_ICON_FOCUS_PAL 30032   // used when going between battle and contest moves pages
+#define TAG_RIBBON_ICON_BIG     30033   // palette only, reloaded for whichever ribbon is selected
 
 #define SPRITE_PRIORITY_0               0
 #define SUBPRIORITY_MOVE_CATEGORY       0
 #define SUBPRIORITY_CONTEST_HEARTS      SUBPRIORITY_MOVE_CATEGORY
+#define SUBPRIORITY_RIBBON_ICON         SUBPRIORITY_MOVE_CATEGORY
 #define SUBPRIORITY_CONDITION_SPARKLE   (SUBPRIORITY_MOVE_CATEGORY + 1)
 #define SUBPRIORITY_CONDITION_ICON      (SUBPRIORITY_CONDITION_SPARKLE + 1)
 
@@ -2132,6 +2240,129 @@ static const struct SpriteTemplate sSpriteTemplate_MaxCondSparkle =
 };
 #endif
 
+// How each ribbon is stored in MON_DATA_RIBBONS, in order from the lowest bit
+static const struct
+{
+    u8 numBits;
+    u8 numRibbons; // The contest ribbons have 4 (1 for each rank won), the rest are just 1 ribbon
+    u8 ribbonId;
+    bool8 isGiftRibbon;
+} sRibbonData[] =
+{
+    {1, 1, CHAMPION_RIBBON,      FALSE},
+    {3, 4, COOL_RIBBON_NORMAL,   FALSE},
+    {3, 4, BEAUTY_RIBBON_NORMAL, FALSE},
+    {3, 4, CUTE_RIBBON_NORMAL,   FALSE},
+    {3, 4, SMART_RIBBON_NORMAL,  FALSE},
+    {3, 4, TOUGH_RIBBON_NORMAL,  FALSE},
+    {1, 1, WINNING_RIBBON,       FALSE},
+    {1, 1, VICTORY_RIBBON,       FALSE},
+    {1, 1, ARTIST_RIBBON,        FALSE},
+    {1, 1, EFFORT_RIBBON,        FALSE},
+    {1, 1, MARINE_RIBBON,        TRUE},
+    {1, 1, LAND_RIBBON,          TRUE},
+    {1, 1, SKY_RIBBON,           TRUE},
+    {1, 1, COUNTRY_RIBBON,       TRUE},
+    {1, 1, NATIONAL_RIBBON,      TRUE},
+    {1, 1, EARTH_RIBBON,         TRUE},
+    {1, 1, WORLD_RIBBON,         TRUE},
+};
+
+// palId is an index into sRibbonIcons_Pals
+static const struct
+{
+    u8 gfxId;
+    u8 palId;
+} sRibbonGfxData[] =
+{
+    [CHAMPION_RIBBON]      = {RIBBONGFX_CHAMPION,       0},
+    [COOL_RIBBON_NORMAL]   = {RIBBONGFX_CONTEST_NORMAL, 0},
+    [COOL_RIBBON_SUPER]    = {RIBBONGFX_CONTEST_SUPER,  0},
+    [COOL_RIBBON_HYPER]    = {RIBBONGFX_CONTEST_HYPER,  0},
+    [COOL_RIBBON_MASTER]   = {RIBBONGFX_CONTEST_MASTER, 0},
+    [BEAUTY_RIBBON_NORMAL] = {RIBBONGFX_CONTEST_NORMAL, 1},
+    [BEAUTY_RIBBON_SUPER]  = {RIBBONGFX_CONTEST_SUPER,  1},
+    [BEAUTY_RIBBON_HYPER]  = {RIBBONGFX_CONTEST_HYPER,  1},
+    [BEAUTY_RIBBON_MASTER] = {RIBBONGFX_CONTEST_MASTER, 1},
+    [CUTE_RIBBON_NORMAL]   = {RIBBONGFX_CONTEST_NORMAL, 2},
+    [CUTE_RIBBON_SUPER]    = {RIBBONGFX_CONTEST_SUPER,  2},
+    [CUTE_RIBBON_HYPER]    = {RIBBONGFX_CONTEST_HYPER,  2},
+    [CUTE_RIBBON_MASTER]   = {RIBBONGFX_CONTEST_MASTER, 2},
+    [SMART_RIBBON_NORMAL]  = {RIBBONGFX_CONTEST_NORMAL, 3},
+    [SMART_RIBBON_SUPER]   = {RIBBONGFX_CONTEST_SUPER,  3},
+    [SMART_RIBBON_HYPER]   = {RIBBONGFX_CONTEST_HYPER,  3},
+    [SMART_RIBBON_MASTER]  = {RIBBONGFX_CONTEST_MASTER, 3},
+    [TOUGH_RIBBON_NORMAL]  = {RIBBONGFX_CONTEST_NORMAL, 4},
+    [TOUGH_RIBBON_SUPER]   = {RIBBONGFX_CONTEST_SUPER,  4},
+    [TOUGH_RIBBON_HYPER]   = {RIBBONGFX_CONTEST_HYPER,  4},
+    [TOUGH_RIBBON_MASTER]  = {RIBBONGFX_CONTEST_MASTER, 4},
+    [WINNING_RIBBON]       = {RIBBONGFX_WINNING,        0},
+    [VICTORY_RIBBON]       = {RIBBONGFX_VICTORY,        0},
+    [ARTIST_RIBBON]        = {RIBBONGFX_ARTIST,         1},
+    [EFFORT_RIBBON]        = {RIBBONGFX_EFFORT,         2},
+    [MARINE_RIBBON]        = {RIBBONGFX_GIFT_1,         1},
+    [LAND_RIBBON]          = {RIBBONGFX_GIFT_1,         3},
+    [SKY_RIBBON]           = {RIBBONGFX_GIFT_1,         4},
+    [COUNTRY_RIBBON]       = {RIBBONGFX_GIFT_2,         3},
+    [NATIONAL_RIBBON]      = {RIBBONGFX_GIFT_2,         4},
+    [EARTH_RIBBON]         = {RIBBONGFX_GIFT_3,         0},
+    [WORLD_RIBBON]         = {RIBBONGFX_GIFT_3,         1},
+};
+
+// The selected ribbon is shown by a sprite of its big icon, which starts at the size of the
+// small icon underneath it and zooms in. Only the selected ribbon's tiles and palette are loaded.
+static const struct OamData sOamData_RibbonIconBig =
+{
+    .affineMode = ST_OAM_AFFINE_NORMAL,
+    .objMode = ST_OAM_OBJ_NORMAL,
+    .bpp = ST_OAM_4BPP,
+    .shape = SPRITE_SHAPE(32x32),
+    .size = SPRITE_SIZE(32x32),
+    .priority = SPRITE_PRIORITY_0,
+};
+
+static const struct SpriteFrameImage sImages_RibbonIconBig[] =
+{
+    {.data = sRibbonIconsBig_Gfx, .size = RIBBON_ICON_BIG_SIZE, .relativeFrames = TRUE},
+};
+
+static const union AffineAnimCmd sAffineAnim_RibbonIconBig_ZoomIn[] =
+{
+    AFFINEANIMCMD_FRAME(128, 128, 0, 0),
+    AFFINEANIMCMD_FRAME(32, 32, 0, 4),
+    AFFINEANIMCMD_END
+};
+
+static const union AffineAnimCmd sAffineAnim_RibbonIconBig_ZoomOut[] =
+{
+    AFFINEANIMCMD_FRAME(256, 256, 0, 0),
+    AFFINEANIMCMD_FRAME(-32, -32, 0, 4),
+    AFFINEANIMCMD_END
+};
+
+enum
+{
+    RIBBONANIM_ZOOM_IN,
+    RIBBONANIM_ZOOM_OUT,
+};
+
+static const union AffineAnimCmd *const sAffineAnims_RibbonIconBig[] =
+{
+    [RIBBONANIM_ZOOM_IN]  = sAffineAnim_RibbonIconBig_ZoomIn,
+    [RIBBONANIM_ZOOM_OUT] = sAffineAnim_RibbonIconBig_ZoomOut,
+};
+
+static const struct SpriteTemplate sSpriteTemplate_RibbonIconBig =
+{
+    .tileTag = TAG_NONE,
+    .paletteTag = TAG_RIBBON_ICON_BIG,
+    .oam = &sOamData_RibbonIconBig,
+    .anims = gDummySpriteAnimTable,
+    .images = sImages_RibbonIconBig,
+    .affineAnims = sAffineAnims_RibbonIconBig,
+    .callback = SpriteCallbackDummy,
+};
+
 // code
 void ShowPokemonSummaryScreen_SwSh(u8 mode, void *mons, u8 monIndex, u8 maxMonIndex, void (*callback)(void))
 {
@@ -2618,14 +2849,20 @@ static bool8 DecompressGraphics(void)
         LoadSpritePalette(&sSpritePal_MoveSlotFocus);
         sMonSummaryScreen->switchCounter++;
         break;
-#if SWSH_SUMMARY_SHOW_CONTEST_PAGES
     case 28:
+        DecompressDataWithHeaderVram(sRibbonIconsSmall_Gfx, (void *)(BG_CHAR_ADDR(0) + TILE_OFFSET_4BPP(RIBBON_ICONS_BASE_TILE)));
+        for (u32 i = 0; i < RIBBON_ICON_PAL_COUNT; i++)
+            LoadPalette(sRibbonIcons_Pals[i], BG_PLTT_ID(RIBBON_ICON_BG_PAL + i), PLTT_SIZE_4BPP);
+        sMonSummaryScreen->switchCounter++;
+        break;
+#if SWSH_SUMMARY_SHOW_CONTEST_PAGES
+    case 29:
         ConditionGraph_Init(&sMonSummaryScreen->conditionGraph);
         CpuFill32(SUMMARY_GRAPH_FILL_PIXELS, (void *)(BG_CHAR_ADDR(0) + SUMMARY_GRAPH_FILL_TILE * TILE_SIZE_4BPP), TILE_SIZE_4BPP);
         sMonSummaryScreen->switchCounter = 0;
         return TRUE;
 #else
-    case 28:
+    case 29:
         sMonSummaryScreen->switchCounter = 0;
         return TRUE;
 #endif
@@ -2723,9 +2960,10 @@ static void ExtractMonDataToSummaryStruct(struct Pokemon *mon)
 #define PAGE_ICON_TILE_CONDITIONS       37
 #define PAGE_ICON_TILE_CONTEST_MOVES    41
 #define PAGE_ICON_TILE_MEMO             45
+#define PAGE_ICON_TILE_RIBBONS          312
 #define PAGE_ICON_TILE_HL_OFFSET        24  // highlighted (active page) tiles are this many tiles before the normal ones
 
-static const u8 sPageIconTiles[] =
+static const u16 sPageIconTiles[] =
 {
     [PSS_PAGE_INFO] = PAGE_ICON_TILE_INFO,
     [PSS_PAGE_SKILLS] = PAGE_ICON_TILE_SKILLS,
@@ -2734,6 +2972,7 @@ static const u8 sPageIconTiles[] =
     [PSS_PAGE_CONDITIONS] = PAGE_ICON_TILE_CONDITIONS,
 #endif
     [PSS_PAGE_CONTEST_MOVES] = PAGE_ICON_TILE_CONTEST_MOVES,
+    [PSS_PAGE_RIBBONS] = PAGE_ICON_TILE_RIBBONS,
     [PSS_PAGE_MEMO] = PAGE_ICON_TILE_MEMO,
 };
 
@@ -2990,6 +3229,14 @@ static void Task_HandleInput(u8 taskId)
                     DrawNextSkillsButtonPrompt(tSkillsState);
                     PlaySE(SE_SELECT);
                     PrintStats(tSkillsState);
+                }
+            }
+            else if (sMonSummaryScreen->currPageIndex == PSS_PAGE_RIBBONS)
+            {
+                if (sMonSummaryScreen->summary.ribbonCount != 0)
+                {
+                    PlaySE(SE_SELECT);
+                    SwitchToRibbonSelection(taskId);
                 }
             }
         }
@@ -3666,6 +3913,10 @@ static void SwapPage(u8 newPage, bool32 keepMoveSlots)
         else if (sMonSummaryScreen->currPageIndex == PSS_PAGE_CONTEST_MOVES)
         {
             DestroyMoveSlotSprites();
+        }
+        else if (sMonSummaryScreen->currPageIndex == PSS_PAGE_RIBBONS)
+        {
+            ClearRibbonIcons();
         }
     }
 
@@ -5602,6 +5853,374 @@ static void Task_PrintMemoPage(u8 taskId)
     }
     data[0]++;
 }
+
+// Ribbons page
+// Reading, laying out and describing ribbons follows the Pokégear's ribbon screen (pokegear_ribbons_summary.c)
+static void GetMonRibbons(void)
+{
+    u32 ribbonFlags = GetMonData(&sMonSummaryScreen->currentMon, MON_DATA_RIBBONS);
+    u32 i, j;
+
+    sMonSummaryScreen->numNormalRibbons = 0;
+    sMonSummaryScreen->numGiftRibbons = 0;
+    for (i = 0; i < ARRAY_COUNT(sRibbonData); i++)
+    {
+        // For contest ribbons this is the number of ranks won, for the rest it's whether the mon has the ribbon
+        u32 numRibbons = min(((1 << sRibbonData[i].numBits) - 1) & ribbonFlags, sRibbonData[i].numRibbons);
+
+        for (j = 0; j < numRibbons; j++)
+        {
+            if (sRibbonData[i].isGiftRibbon)
+                sMonSummaryScreen->giftRibbonIds[sMonSummaryScreen->numGiftRibbons++] = sRibbonData[i].ribbonId + j;
+            else
+                sMonSummaryScreen->ribbonIds[sMonSummaryScreen->numNormalRibbons++] = sRibbonData[i].ribbonId + j;
+        }
+        ribbonFlags >>= sRibbonData[i].numBits;
+    }
+
+    if (sMonSummaryScreen->numNormalRibbons != 0)
+        sMonSummaryScreen->normalRibbonLastRowStart = ((sMonSummaryScreen->numNormalRibbons - 1) / RIBBONS_PER_ROW) * RIBBONS_PER_ROW;
+    else
+        sMonSummaryScreen->normalRibbonLastRowStart = 0;
+}
+
+static u8 GetSelectedRibbonId(void)
+{
+    u8 pos = sMonSummaryScreen->selectedRibbonPos;
+
+    if (pos < GIFT_RIBBON_START_POS)
+        return sMonSummaryScreen->ribbonIds[pos];
+    return sMonSummaryScreen->giftRibbonIds[pos - GIFT_RIBBON_START_POS];
+}
+
+static void DrawRibbonIcon(u8 pos, u8 ribbonId)
+{
+    u16 tile = (RIBBON_ICONS_BASE_TILE + sRibbonGfxData[ribbonId].gfxId * RIBBON_ICON_GFX_TILES)
+             | ((RIBBON_ICON_BG_PAL + sRibbonGfxData[ribbonId].palId) << 12);
+    u16 tiles[RIBBON_ICON_TILES_W * RIBBON_ICON_TILES_H] =
+    {
+        tile,     BG_TILE_H_FLIP(tile),
+        tile + 1, BG_TILE_H_FLIP(tile + 1),
+    };
+
+    CopyToBgTilemapBufferRect(0, tiles,
+                              RIBBON_GRID_LEFT + (pos % RIBBONS_PER_ROW) * RIBBON_ICON_TILES_W,
+                              RIBBON_GRID_TOP + (pos / RIBBONS_PER_ROW) * RIBBON_ICON_TILES_H,
+                              RIBBON_ICON_TILES_W, RIBBON_ICON_TILES_H);
+}
+
+static void ClearRibbonIcons(void)
+{
+    FillBgTilemapBufferRect_Palette0(0, 0, RIBBON_GRID_LEFT, RIBBON_GRID_TOP,
+                                     RIBBONS_PER_ROW * RIBBON_ICON_TILES_W, RIBBON_GRID_ROWS * RIBBON_ICON_TILES_H);
+    SummaryScheduleBgCopy(0);
+}
+
+static void DrawRibbonIcons(void)
+{
+    u32 i;
+
+    GetMonRibbons();
+    ClearRibbonIcons();
+    for (i = 0; i < sMonSummaryScreen->numNormalRibbons; i++)
+        DrawRibbonIcon(i, sMonSummaryScreen->ribbonIds[i]);
+    for (i = 0; i < sMonSummaryScreen->numGiftRibbons; i++)
+        DrawRibbonIcon(GIFT_RIBBON_START_POS + i, sMonSummaryScreen->giftRibbonIds[i]);
+}
+
+static void PrintRibbonCount(void)
+{
+    u8 windowId = AddWindowFromTemplateList(sPageRibbonsTemplate, PSS_DATA_WINDOW_RIBBONS_INFO);
+    u32 count = sMonSummaryScreen->numNormalRibbons + sMonSummaryScreen->numGiftRibbons;
+
+    FillWindowPixelBuffer(windowId, PIXEL_FILL(0));
+    if (count != 0)
+    {
+        ConvertIntToDecimalStringN(gStringVar1, count, STR_CONV_MODE_LEFT_ALIGN, 2);
+        StringExpandPlaceholders(gStringVar4, COMPOUND_STRING("Ribbons: {STR_VAR_1}"));
+        PrintTextOnWindow(windowId, gStringVar4, 8, 3, 0, COLORID_NORMAL);
+    }
+    else
+    {
+        PrintTextOnWindow(windowId, COMPOUND_STRING("No ribbons.."), 8, 3, 0, COLORID_NORMAL);
+    }
+}
+
+static void PrintRibbonDescription(void)
+{
+    u8 windowId = AddWindowFromTemplateList(sPageRibbonsTemplate, PSS_DATA_WINDOW_RIBBONS_INFO);
+    u32 ribbonId = GetSelectedRibbonId();
+    const u8 *const *description = NULL;
+    u32 i;
+
+    if (ribbonId < FIRST_GIFT_RIBBON)
+    {
+        description = gRibbonDescriptionPointers[ribbonId];
+    }
+    else
+    {
+        // A gift ribbon is a slot in giftRibbons, which says which of the gift ribbon descriptions it has.
+        // 0 means the slot was never filled in, and the ribbon then has no description.
+        u32 giftRibbonId = gSaveBlock1Ptr->giftRibbons[ribbonId - FIRST_GIFT_RIBBON];
+
+        if (giftRibbonId != 0 && giftRibbonId <= MAX_GIFT_RIBBON)
+            description = gGiftRibbonDescriptionPointers[giftRibbonId - 1];
+    }
+
+    FillWindowPixelBuffer(windowId, PIXEL_FILL(0));
+    if (description != NULL)
+    {
+        for (i = 0; i < RIBBON_DESCRIPTION_LINES; i++)
+            PrintTextOnWindow(windowId, description[i], 8, 3 + i * 14, 0, COLORID_NORMAL);
+    }
+    SummaryCopyWindowToVram(windowId, COPYWIN_GFX);
+}
+
+static void PrintRibbonsPageText(void)
+{
+    DrawRibbonIcons();
+    PrintRibbonCount();
+}
+
+static void Task_PrintRibbonsPage(u8 taskId)
+{
+    s16 *data = gTasks[taskId].data;
+
+    switch (data[0])
+    {
+    case 1:
+        DrawRibbonIcons();
+        break;
+    case 2:
+        PrintRibbonCount();
+        break;
+    case 3:
+        DestroyTask(taskId);
+        return;
+    }
+    data[0]++;
+}
+
+static bool32 TrySelectRibbonUp(void)
+{
+    u8 pos = sMonSummaryScreen->selectedRibbonPos;
+
+    if (pos < GIFT_RIBBON_START_POS)
+    {
+        // In normal ribbons, try to move up a row
+        if (pos < RIBBONS_PER_ROW)
+            return FALSE;
+
+        sMonSummaryScreen->selectedRibbonPos = pos - RIBBONS_PER_ROW;
+        return TRUE;
+    }
+    if (sMonSummaryScreen->numNormalRibbons != 0)
+    {
+        // In gift ribbons, move up into the last row of normal ribbons
+        pos = (pos - GIFT_RIBBON_START_POS) + sMonSummaryScreen->normalRibbonLastRowStart;
+        sMonSummaryScreen->selectedRibbonPos = min(pos, sMonSummaryScreen->numNormalRibbons - 1);
+        return TRUE;
+    }
+    return FALSE;
+}
+
+static bool32 TrySelectRibbonDown(void)
+{
+    u8 pos = sMonSummaryScreen->selectedRibbonPos;
+
+    if (pos >= GIFT_RIBBON_START_POS)
+        return FALSE;
+    if (pos < sMonSummaryScreen->normalRibbonLastRowStart)
+    {
+        // Not in the last row of normal ribbons, advance to the next row
+        sMonSummaryScreen->selectedRibbonPos = min(pos + RIBBONS_PER_ROW, sMonSummaryScreen->numNormalRibbons - 1);
+        return TRUE;
+    }
+    if (sMonSummaryScreen->numGiftRibbons != 0)
+    {
+        // In the last row of normal ribbons, move down to the gift ribbon row
+        pos -= sMonSummaryScreen->normalRibbonLastRowStart;
+        sMonSummaryScreen->selectedRibbonPos = GIFT_RIBBON_START_POS + min(pos, sMonSummaryScreen->numGiftRibbons - 1);
+        return TRUE;
+    }
+    return FALSE;
+}
+
+static bool32 TrySelectRibbonLeft(void)
+{
+    if (sMonSummaryScreen->selectedRibbonPos % RIBBONS_PER_ROW == 0)
+        return FALSE;
+
+    sMonSummaryScreen->selectedRibbonPos--;
+    return TRUE;
+}
+
+static bool32 TrySelectRibbonRight(void)
+{
+    u8 pos = sMonSummaryScreen->selectedRibbonPos;
+    u8 last;
+
+    if (pos < GIFT_RIBBON_START_POS)
+        last = sMonSummaryScreen->numNormalRibbons - 1;
+    else
+        last = GIFT_RIBBON_START_POS + sMonSummaryScreen->numGiftRibbons - 1;
+
+    if (pos % RIBBONS_PER_ROW == RIBBONS_PER_ROW - 1 || pos >= last)
+        return FALSE;
+
+    sMonSummaryScreen->selectedRibbonPos++;
+    return TRUE;
+}
+
+static void CreateRibbonIconSprite(void)
+{
+    struct SpritePalette palette = {sRibbonIcons_Pals[0], TAG_RIBBON_ICON_BIG};
+    u8 spriteId;
+
+    LoadSpritePalette(&palette);
+    spriteId = CreateSprite(&sSpriteTemplate_RibbonIconBig, 0, 0, SUBPRIORITY_RIBBON_ICON);
+    if (spriteId == MAX_SPRITES)
+    {
+        // No room for the sprite, ribbons can still be selected without it
+        FreeSpritePaletteByTag(TAG_RIBBON_ICON_BIG);
+        return;
+    }
+    gSprites[spriteId].invisible = TRUE;
+    sMonSummaryScreen->spriteIds[SWSH_SPRITE_ARR_ID_RIBBON] = spriteId;
+}
+
+static void DestroyRibbonIconSprite(void)
+{
+    u8 spriteId = sMonSummaryScreen->spriteIds[SWSH_SPRITE_ARR_ID_RIBBON];
+
+    if (spriteId != SPRITE_NONE)
+    {
+        DestroySpriteAndFreeResources(&gSprites[spriteId]);
+        sMonSummaryScreen->spriteIds[SWSH_SPRITE_ARR_ID_RIBBON] = SPRITE_NONE;
+    }
+}
+
+#define sInvisibleWhenDone data[0]
+
+// Moves the big icon over the selected ribbon, gives it that ribbon's gfx and zooms in
+static void ZoomInSelectedRibbon(void)
+{
+    u8 spriteId = sMonSummaryScreen->spriteIds[SWSH_SPRITE_ARR_ID_RIBBON];
+    u8 pos = sMonSummaryScreen->selectedRibbonPos;
+    u8 ribbonId = GetSelectedRibbonId();
+    struct Sprite *sprite;
+
+    if (spriteId == SPRITE_NONE)
+        return;
+
+    sprite = &gSprites[spriteId];
+    sprite->x = (RIBBON_GRID_LEFT + (pos % RIBBONS_PER_ROW) * RIBBON_ICON_TILES_W) * TILE_WIDTH + RIBBON_ICON_TILES_W * TILE_WIDTH / 2;
+    sprite->y = (RIBBON_GRID_TOP + (pos / RIBBONS_PER_ROW) * RIBBON_ICON_TILES_H) * TILE_HEIGHT + RIBBON_ICON_TILES_H * TILE_HEIGHT / 2;
+    RequestSpriteFrameImageCopy(sRibbonGfxData[ribbonId].gfxId, sprite->oam.tileNum, sprite->images, FALSE);
+    LoadPalette(sRibbonIcons_Pals[sRibbonGfxData[ribbonId].palId], OBJ_PLTT_ID(sprite->oam.paletteNum), PLTT_SIZE_4BPP);
+
+    StartSpriteAffineAnim(sprite, RIBBONANIM_ZOOM_IN);
+    sprite->invisible = FALSE;
+    sprite->sInvisibleWhenDone = FALSE;
+    sprite->callback = SpriteCB_WaitForRibbonAnimation;
+}
+
+static void ZoomOutSelectedRibbon(void)
+{
+    u8 spriteId = sMonSummaryScreen->spriteIds[SWSH_SPRITE_ARR_ID_RIBBON];
+
+    if (spriteId == SPRITE_NONE)
+        return;
+
+    gSprites[spriteId].sInvisibleWhenDone = TRUE;
+    StartSpriteAffineAnim(&gSprites[spriteId], RIBBONANIM_ZOOM_OUT);
+    gSprites[spriteId].callback = SpriteCB_WaitForRibbonAnimation;
+}
+
+static bool32 IsRibbonIconAnimating(void)
+{
+    u8 spriteId = sMonSummaryScreen->spriteIds[SWSH_SPRITE_ARR_ID_RIBBON];
+
+    return spriteId != SPRITE_NONE && gSprites[spriteId].callback != SpriteCallbackDummy;
+}
+
+static void SpriteCB_WaitForRibbonAnimation(struct Sprite *sprite)
+{
+    if (sprite->affineAnimEnded)
+    {
+        sprite->invisible = sprite->sInvisibleWhenDone;
+        sprite->callback = SpriteCallbackDummy;
+    }
+}
+
+#undef sInvisibleWhenDone
+
+enum RibbonSelectState
+{
+    RIBBON_SELECT_SHOW,     // zoomed in on the selected ribbon, describe it
+    RIBBON_SELECT_INPUT,
+    RIBBON_SELECT_MOVE,     // zoomed out of the previous ribbon, zoom in on the new one
+    RIBBON_SELECT_CLOSE,
+};
+
+#define tRibbonState data[8]
+
+static void SwitchToRibbonSelection(u8 taskId)
+{
+    s16 *data = gTasks[taskId].data;
+
+    sMonSummaryScreen->selectedRibbonPos = (sMonSummaryScreen->numNormalRibbons != 0) ? 0 : GIFT_RIBBON_START_POS;
+    CreateRibbonIconSprite();
+    ZoomInSelectedRibbon();
+    PrintBarPrompt(COMPOUND_STRING("{B_BUTTON} Back"));
+    tRibbonState = RIBBON_SELECT_SHOW;
+    gTasks[taskId].func = Task_HandleInput_RibbonSelect;
+}
+
+static void Task_HandleInput_RibbonSelect(u8 taskId)
+{
+    s16 *data = gTasks[taskId].data;
+
+    if (MenuHelpers_ShouldWaitForLinkRecv() == TRUE || IsRibbonIconAnimating())
+        return;
+
+    switch (tRibbonState)
+    {
+    case RIBBON_SELECT_SHOW:
+        PrintRibbonDescription();
+        tRibbonState = RIBBON_SELECT_INPUT;
+        break;
+    case RIBBON_SELECT_INPUT:
+        if ((JOY_REPEAT(DPAD_UP) && TrySelectRibbonUp())
+         || (JOY_REPEAT(DPAD_DOWN) && TrySelectRibbonDown())
+         || (JOY_REPEAT(DPAD_LEFT) && TrySelectRibbonLeft())
+         || (JOY_REPEAT(DPAD_RIGHT) && TrySelectRibbonRight()))
+        {
+            PlaySE(SE_SELECT);
+            ZoomOutSelectedRibbon();
+            tRibbonState = RIBBON_SELECT_MOVE;
+        }
+        else if (JOY_NEW(B_BUTTON))
+        {
+            PlaySE(SE_SELECT);
+            ZoomOutSelectedRibbon();
+            tRibbonState = RIBBON_SELECT_CLOSE;
+        }
+        break;
+    case RIBBON_SELECT_MOVE:
+        ZoomInSelectedRibbon();
+        tRibbonState = RIBBON_SELECT_SHOW;
+        break;
+    case RIBBON_SELECT_CLOSE:
+        DestroyRibbonIconSprite();
+        PrintRibbonCount();
+        PrintPagePrompt(sMonSummaryScreen->currPageIndex);
+        gTasks[taskId].func = Task_HandleInput;
+        break;
+    }
+}
+
+#undef tRibbonState
 
 #if SWSH_SUMMARY_SHOW_CONTEST_PAGES
 static const struct ScanlineEffectParams sSummaryConditionGraphScanline =
@@ -7881,6 +8500,12 @@ static const u8 *GetPagePromptText(u8 page)
             return COMPOUND_STRING("{START_BUTTON} Relearn{CLEAR 7}{A_BUTTON} Info");
         }
         return COMPOUND_STRING("{A_BUTTON} Info");
+    case PSS_PAGE_RIBBONS:
+        if (sMonSummaryScreen->summary.ribbonCount != 0)
+        {
+            return COMPOUND_STRING("{A_BUTTON} Info");
+        }
+        return NULL;
     default:
         return NULL;
     }
