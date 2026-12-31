@@ -175,12 +175,19 @@ static const struct SpriteTemplate sCityZoomTextSpriteTemplate =
 
 u32 PokegearCallback_Init_RegionMap(void)
 {
+    struct RegionMapData *regionMap;
     struct Pokegear_RegionMapMenu *state = AllocSubstruct(POKEGEAR_SUBSTRUCT_REGION_MAP_STATE, sizeof(struct Pokegear_RegionMapMenu));
     if (!state)
         return FALSE;
 
-    if (!AllocSubstruct(POKEGEAR_SUBSTRUCT_REGION_MAP, sizeof(struct RegionMapData)))
+    //if (!AllocSubstruct(POKEGEAR_SUBSTRUCT_REGION_MAP, sizeof(struct RegionMapData)))
+    //    return FALSE;
+    regionMap = AllocSubstruct(POKEGEAR_SUBSTRUCT_REGION_MAP, sizeof(struct RegionMapData));
+    if (!regionMap)
         return FALSE;
+
+    InitRegionMapData(regionMap, &sRegionMapBgTemplates[1], FALSE);
+    SetActiveMapRegionMapId(GetRegionMap(gMapHeader.regionMapSectionId), FALSE);
 
     state->zoomDisabled = IsEventIslandMapSecId(gMapHeader.regionMapSectionId);
     if (!state->zoomDisabled)
