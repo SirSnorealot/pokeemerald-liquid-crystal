@@ -159,7 +159,7 @@ __attribute__((section(".text.header_gf"))) USED static const struct GFRomHeader
     //.ballPalettes = gBallSpritePalettes, //handled in gPokeBalls
     .gcnLinkFlagsOffset = offsetof(struct SaveBlock2, gcnLinkFlags),
     .gameClearFlag = FLAG_SYS_GAME_CLEAR,
-    .ribbonFlag = FLAG_SYS_RIBBON_GET,
+    .ribbonFlag = 0, // No flag is set for obtaining a ribbon
     .bagCountItems = BAG_ITEMS_COUNT,
     .bagCountKeyItems = BAG_KEYITEMS_COUNT,
     .bagCountPokeballs = BAG_POKEBALLS_COUNT,

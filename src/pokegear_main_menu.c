@@ -81,9 +81,6 @@ static const u8 *const sHelpBarTexts[HELPBAR_COUNT] =
     [HELPBAR_MC_TRAINER_LIST]       = COMPOUND_STRING("{A_BUTTON}MENU {B_BUTTON}CANCEL"),
     [HELPBAR_MC_CALL_MENU]          = COMPOUND_STRING("{A_BUTTON}OK {B_BUTTON}CANCEL"),
     [HELPBAR_MC_CHECK_PAGE]         = COMPOUND_STRING("{B_BUTTON}CANCEL"),
-    [HELPBAR_RIBBONS_MON_LIST]      = COMPOUND_STRING("{A_BUTTON}RIBBONS {B_BUTTON}CANCEL"),
-    [HELPBAR_RIBBONS_LIST]          = COMPOUND_STRING("{A_BUTTON}CHECK {B_BUTTON}CANCEL"),
-    [HELPBAR_RIBBONS_CHECK]         = COMPOUND_STRING("{B_BUTTON}CANCEL"),
 };
 
 static const u8 sHelpBarTextColors[3] =
@@ -122,11 +119,6 @@ static const struct CompressedSpriteSheet sMenuLeftHeaderSpriteSheets[] =
         .data = gPokegearLeftHeaderMainMenu_Gfx,
         .size = 0x20,
         .tag = 3
-    },
-    [POKEGEAR_GFX_RIBBONS_MENU] = {
-        .data = gPokegearLeftHeaderRibbons_Gfx,
-        .size = 0x20,
-        .tag = 2
     },
     [POKEGEAR_GFX_MATCH_CALL_MENU] = {
         .data = gPokegearLeftHeaderMatchCall_Gfx,
@@ -379,11 +371,6 @@ void Pokegear_AllocAndLoadPalettes(const struct SpritePalette *palettes)
             CopyPaletteIntoBufferUnfaded(current->data, index, PLTT_SIZE_4BPP);
         }
     }
-}
-
-void PokegearFillPalette(u32 palIndex, u16 fillValue)
-{
-    CpuFill16(fillValue, &gPlttBufferFaded[OBJ_PLTT_ID(palIndex)], PLTT_SIZE_4BPP);
 }
 
 void PokegearCopyPalette(const u16 *src, const u16 *dest, int size, int a3, int a4, u16 *palette)

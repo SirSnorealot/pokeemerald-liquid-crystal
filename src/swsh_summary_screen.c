@@ -170,8 +170,8 @@ static const u8 sSummaryConditionToLineLength[MAX_CONDITION + 1] =
 #define CONTEST_HEART_FRAME_TILES           4
 #define MON_CHARACTERISTIC_COUNT            (6 * 5)
 
-// Ribbons page. The grid is laid out like the Pokégear's ribbon screen: normal ribbons
-// fill the first rows in order, gift ribbons start on a row of their own below them.
+// Ribbons page. Normal ribbons fill the first rows of the grid in order,
+// gift ribbons start on a row of their own below them.
 #define RIBBONS_PER_ROW                     9
 #define GIFT_RIBBON_ROW                     (1 + (FIRST_GIFT_RIBBON / RIBBONS_PER_ROW))
 #define GIFT_RIBBON_START_POS               (RIBBONS_PER_ROW * GIFT_RIBBON_ROW)
@@ -786,14 +786,14 @@ static const u16 sMoveSlot_Pals[]                   = INCGFX_U16("graphics/summa
     static const u16 sMoveTypes_Pal[] = INCGFX_U16("graphics/summary_screen/swsh/tera_types.png", ".gbapal");
 #endif
 
-// ribbon icons, shared with the Pokégear's ribbon screen
-static const u32 sRibbonIconsSmall_Gfx[]            = INCGFX_U32("graphics/pokegear/ribbons/icons.png", ".4bpp.smol");
-static const u32 sRibbonIconsBig_Gfx[]              = INCGFX_U32("graphics/pokegear/ribbons/icons_big.png", ".4bpp");
-static const u16 sRibbonIcons1_Pal[]                = INCGFX_U16("graphics/pokegear/ribbons/icons1.pal", ".gbapal");
-static const u16 sRibbonIcons2_Pal[]                = INCGFX_U16("graphics/pokegear/ribbons/icons2.pal", ".gbapal");
-static const u16 sRibbonIcons3_Pal[]                = INCGFX_U16("graphics/pokegear/ribbons/icons3.pal", ".gbapal");
-static const u16 sRibbonIcons4_Pal[]                = INCGFX_U16("graphics/pokegear/ribbons/icons4.pal", ".gbapal");
-static const u16 sRibbonIcons5_Pal[]                = INCGFX_U16("graphics/pokegear/ribbons/icons5.pal", ".gbapal");
+// ribbon icons
+static const u32 sRibbonIconsSmall_Gfx[]            = INCGFX_U32("graphics/summary_screen/swsh/ribbons/icons.png", ".4bpp.smol");
+static const u32 sRibbonIconsBig_Gfx[]              = INCGFX_U32("graphics/summary_screen/swsh/ribbons/icons_big.png", ".4bpp");
+static const u16 sRibbonIcons1_Pal[]                = INCGFX_U16("graphics/summary_screen/swsh/ribbons/icons1.pal", ".gbapal");
+static const u16 sRibbonIcons2_Pal[]                = INCGFX_U16("graphics/summary_screen/swsh/ribbons/icons2.pal", ".gbapal");
+static const u16 sRibbonIcons3_Pal[]                = INCGFX_U16("graphics/summary_screen/swsh/ribbons/icons3.pal", ".gbapal");
+static const u16 sRibbonIcons4_Pal[]                = INCGFX_U16("graphics/summary_screen/swsh/ribbons/icons4.pal", ".gbapal");
+static const u16 sRibbonIcons5_Pal[]                = INCGFX_U16("graphics/summary_screen/swsh/ribbons/icons5.pal", ".gbapal");
 
 static const u16 *const sRibbonIcons_Pals[RIBBON_ICON_PAL_COUNT] =
 {
@@ -2267,6 +2267,9 @@ static const struct
     {1, 1, EARTH_RIBBON,         TRUE},
     {1, 1, WORLD_RIBBON,         TRUE},
 };
+
+#include "data/text/ribbon_descriptions.h"
+#include "data/text/gift_ribbon_descriptions.h"
 
 // palId is an index into sRibbonIcons_Pals
 static const struct
@@ -5855,7 +5858,7 @@ static void Task_PrintMemoPage(u8 taskId)
 }
 
 // Ribbons page
-// Reading, laying out and describing ribbons follows the Pokégear's ribbon screen (pokegear_ribbons_summary.c)
+// Reading, laying out and describing ribbons is ported from the PokéNav's ribbon screen (pokenav_ribbons_summary.c)
 static void GetMonRibbons(void)
 {
     u32 ribbonFlags = GetMonData(&sMonSummaryScreen->currentMon, MON_DATA_RIBBONS);

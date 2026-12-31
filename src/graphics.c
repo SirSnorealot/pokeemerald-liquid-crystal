@@ -1894,7 +1894,6 @@ const u16 gPokegearLeftHeader_Pal[] = INCGFX_U16("graphics/pokegear/left_headers
 const u32 gPokegearLeftHeaderMatchCall_Gfx[] = INCGFX_U32("graphics/pokegear/left_headers/match_call.png", ".4bpp.smol");
 const u32 gPokegearLeftHeaderMainMenu_Gfx[] = INCGFX_U32("graphics/pokegear/left_headers/main_menu.png", ".4bpp.smol");
 const u32 gPokegearLeftHeaderHoennMap_Gfx[] = INCGFX_U32("graphics/pokegear/left_headers/hoenn_map.png", ".4bpp.smol");
-const u32 gPokegearLeftHeaderRibbons_Gfx[] = INCGFX_U32("graphics/pokegear/left_headers/ribbons.png", ".4bpp.smol");
 
 const u16 gPokegearMessageBox_Pal[] = INCGFX_U16("graphics/pokegear/message.png", ".gbapal");
 const u32 gPokegearMessageBox_Gfx[] = INCGFX_U32("graphics/pokegear/message.png", ".4bpp.smol");
@@ -2061,10 +2060,6 @@ const u16 gWallpaperPalettes_Ribbon[][16] =
 
 const u32 gWallpaperTiles_Ribbon[] = INCGFX_U32("graphics/pokemon_storage/wallpapers/ribbon/tiles.4bpp", ".smol");
 const u32 gWallpaperTilemap_Ribbon[] = INCGFX_U32("graphics/pokemon_storage/wallpapers/ribbon/tilemap.bin", ".smolTM");
-
-const u16 gPokegearRibbonsSummaryBg_Pal[] = INCGFX_U16("graphics/pokegear/ribbons/summary_bg.png", ".gbapal");
-const u32 gPokegearRibbonsSummaryBg_Gfx[] = INCGFX_U32("graphics/pokegear/ribbons/summary_bg.png", ".4bpp.smol");
-const u32 gPokegearRibbonsSummaryBg_Tilemap[] = INCGFX_U32("graphics/pokegear/ribbons/summary_bg.bin", ".smolTM");
 
 const u16 gMonIconPalettes[][16] =
 {

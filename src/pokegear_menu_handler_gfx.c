@@ -22,7 +22,6 @@
 
 #define PALTAG_BLUE_LIGHT 3
 #define PALTAG_OPTIONS_DEFAULT 4 // Includes green for Region Map
-#define PALTAG_OPTIONS_PINK 6
 #define PALTAG_OPTIONS_BEIGE 7
 #define PALTAG_OPTIONS_RED 8
 
@@ -53,8 +52,6 @@ static struct Pokegear_MenuGfx * OpenPokegearMenu(void);
 static bool32 GetCurrentLoopedTaskActive(void);
 static u32 LoopedTask_OpenMenu(s32);
 static u32 LoopedTask_MoveMenuCursor(s32);
-static u32 LoopedTask_SelectRibbonsNoWinners(s32);
-static u32 LoopedTask_ReShowDescription(s32);
 static u32 LoopedTask_OpenPokegearFeature(s32);
 static void LoadPokegearOptionPalettes(void);
 static void FreeAndDestroyMainMenuSprites(void);
@@ -77,7 +74,6 @@ static void SpriteCB_BlinkingBlueLight(struct Sprite *);
 static void DestroyRematchBlueLightSprite(void);
 static void AddOptionDescriptionWindow(void);
 static void PrintCurrentOptionDescription(void);
-static void PrintNoRibbonWinners(void);
 static bool32 IsDma3ManagerBusyWithBgCopy_(void);
 static void CreateMovingBgDotsTask(void);
 static void DestroyMovingDotsBgTask(void);
@@ -96,8 +92,6 @@ static const u32 sPokegearDeviceBgTiles[] = INCGFX_U32("graphics/pokegear/device
 static const u32 sPokegearDeviceBgTilemap[] = INCGFX_U32("graphics/pokegear/device_outline_map.bin", ".smolTM");
 static const u16 sMatchCallBlueLightPal[] = INCGFX_U16("graphics/pokegear/blue_light.png", ".gbapal");
 static const u32 sMatchCallBlueLightTiles[] = INCGFX_U32("graphics/pokegear/blue_light.png", ".4bpp.smol");
-
-static const u8 gText_NoRibbonWinners[] = _("There are no RIBBON winners.");
 
 static const struct BgTemplate sPokegearMainMenuBgTemplates[] = {
     {
@@ -131,8 +125,6 @@ static const LoopedTask sMenuHandlerLoopTaskFuncs[] =
 {
     [POKEGEAR_MENU_FUNC_NONE]                  = NULL,
     [POKEGEAR_MENU_FUNC_MOVE_CURSOR]           = LoopedTask_MoveMenuCursor,
-    [POKEGEAR_MENU_FUNC_NO_RIBBON_WINNERS]     = LoopedTask_SelectRibbonsNoWinners,
-    [POKEGEAR_MENU_FUNC_RESHOW_DESCRIPTION]    = LoopedTask_ReShowDescription,
     [POKEGEAR_MENU_FUNC_OPEN_FEATURE]          = LoopedTask_OpenPokegearFeature
 };
 
@@ -140,7 +132,7 @@ static const struct CompressedSpriteSheet sPokegearOptionsSpriteSheets[] =
 {
     {
         .data = gPokegearOptions_Gfx,
-        .size = 0x1000,
+        .size = 0x0C00,
         .tag = GFXTAG_OPTIONS
     },
     {
@@ -153,7 +145,6 @@ static const struct CompressedSpriteSheet sPokegearOptionsSpriteSheets[] =
 static const struct SpritePalette sPokegearOptionsSpritePalettes[] =
 {
     {&gPokegearOptions_Pal[0x00], PALTAG_OPTIONS_DEFAULT},
-    {&gPokegearOptions_Pal[0x20], PALTAG_OPTIONS_PINK},
     {&gPokegearOptions_Pal[0x30], PALTAG_OPTIONS_BEIGE},
     {&gPokegearOptions_Pal[0x40], PALTAG_OPTIONS_RED},
     {sMatchCallBlueLightPal, PALTAG_BLUE_LIGHT},
@@ -163,8 +154,7 @@ static const struct SpritePalette sPokegearOptionsSpritePalettes[] =
 // Tile number, palette tag offset
 static const u16 sOptionsLabelGfx_RegionMap[] = {0x000, PALTAG_OPTIONS_DEFAULT - PALTAG_OPTIONS_START};
 static const u16 sOptionsLabelGfx_MatchCall[] = {0x020, PALTAG_OPTIONS_RED - PALTAG_OPTIONS_START};
-static const u16 sOptionsLabelGfx_Ribbons[]   = {0x040, PALTAG_OPTIONS_PINK - PALTAG_OPTIONS_START};
-static const u16 sOptionsLabelGfx_SwitchOff[] = {0x060, PALTAG_OPTIONS_BEIGE - PALTAG_OPTIONS_START};
+static const u16 sOptionsLabelGfx_SwitchOff[] = {0x040, PALTAG_OPTIONS_BEIGE - PALTAG_OPTIONS_START};
 
 struct
 {
@@ -217,7 +207,6 @@ static const u16 *const sMainMenuOptionLabelGfx[] =
 {
     [POKEGEAR_MENUITEM_MAP]        = sOptionsLabelGfx_RegionMap,
     [POKEGEAR_MENUITEM_MATCH_CALL] = sOptionsLabelGfx_MatchCall,
-    [POKEGEAR_MENUITEM_RIBBONS]    = sOptionsLabelGfx_Ribbons,
     [POKEGEAR_MENUITEM_SWITCH_OFF] = sOptionsLabelGfx_SwitchOff,
 };
 
@@ -236,12 +225,10 @@ static const u8 *const sPageDescriptions[] =
 {
     [POKEGEAR_MENUITEM_MAP]        = COMPOUND_STRING("Check the map of the HOENN region"),
     [POKEGEAR_MENUITEM_MATCH_CALL] = COMPOUND_STRING("Call a registered TRAINER."),
-    [POKEGEAR_MENUITEM_RIBBONS]    = COMPOUND_STRING("Check obtained RIBBONS."),
     [POKEGEAR_MENUITEM_SWITCH_OFF] = COMPOUND_STRING("Put away the POKéGEAR."),
 };
 
 static const u8 sOptionDescTextColors[]  = {TEXT_COLOR_GREEN, TEXT_COLOR_BLUE, TEXT_COLOR_LIGHT_GREEN};
-static const u8 sOptionDescTextColors2[] = {TEXT_COLOR_GREEN, TEXT_COLOR_BLUE, TEXT_COLOR_LIGHT_GREEN};
 
 static const struct OamData sOamData_MenuOption =
 {
@@ -502,39 +489,6 @@ static u32 LoopedTask_MoveMenuCursor(s32 state)
     return LT_FINISH;
 }
 
-static u32 LoopedTask_SelectRibbonsNoWinners(s32 state)
-{
-    switch (state)
-    {
-    case 0:
-        PlaySE(SE_FAILURE);
-        PrintNoRibbonWinners();
-        return LT_INC_AND_PAUSE;
-    case 1:
-        if (IsDma3ManagerBusyWithBgCopy())
-            return LT_PAUSE;
-        break;
-    }
-    return LT_FINISH;
-}
-
-// For redisplaying the Ribbons description to replace the No Ribbon Winners message
-static u32 LoopedTask_ReShowDescription(s32 state)
-{
-    switch (state)
-    {
-    case 0:
-        PlaySE(SE_SELECT);
-        PrintCurrentOptionDescription();
-        return LT_INC_AND_PAUSE;
-    case 1:
-        if (IsDma3ManagerBusyWithBgCopy())
-            return LT_PAUSE;
-        break;
-    }
-    return LT_FINISH;
-}
-
 // For selecting a feature option from a menu, e.g. the Map, Match Call, etc.
 static u32 LoopedTask_OpenPokegearFeature(s32 state)
 {
@@ -581,7 +535,6 @@ static void FreeAndDestroyMainMenuSprites(void)
     FreeSpriteTilesByTag(GFXTAG_OPTIONS);
     FreeSpriteTilesByTag(GFXTAG_BLUE_LIGHT);
     FreeSpritePaletteByTag(PALTAG_OPTIONS_DEFAULT);
-    FreeSpritePaletteByTag(PALTAG_OPTIONS_PINK);
     FreeSpritePaletteByTag(PALTAG_OPTIONS_BEIGE);
     FreeSpritePaletteByTag(PALTAG_OPTIONS_RED);
     FreeSpritePaletteByTag(PALTAG_BLUE_LIGHT);
@@ -1010,17 +963,6 @@ static void PrintCurrentOptionDescription(void)
     u32 width = GetStringWidth(FONT_NORMAL, desc, -1);
     FillWindowPixelBuffer(gfx->optionDescWindowId, PIXEL_FILL(6));
     AddTextPrinterParameterized3(gfx->optionDescWindowId, FONT_NORMAL, (192 - width) / 2, 1, sOptionDescTextColors, 0, desc);
-}
-
-// Printed when Ribbons is selected if no PC/party mons have ribbons
-// Can occur by obtaining a mon with a ribbon and then releasing all ribbon winners
-static void PrintNoRibbonWinners(void)
-{
-    struct Pokegear_MenuGfx *gfx = GetSubstructPtr(POKEGEAR_SUBSTRUCT_MENU_GFX);
-    const u8 *s = gText_NoRibbonWinners;
-    u32 width = GetStringWidth(FONT_NORMAL, s, -1);
-    FillWindowPixelBuffer(gfx->optionDescWindowId, PIXEL_FILL(6));
-    AddTextPrinterParameterized3(gfx->optionDescWindowId, FONT_NORMAL, (192 - width) / 2, 1, sOptionDescTextColors2, 0, s);
 }
 
 static bool32 IsDma3ManagerBusyWithBgCopy_(void)

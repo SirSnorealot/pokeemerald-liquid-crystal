@@ -7,13 +7,6 @@
 
 typedef u32 (*LoopedTask)(s32 state);
 
-struct PokegearMonListItem
-{
-    u8 boxId;
-    u8 monId;
-    u16 data;
-};
-
 struct PokegearMatchCallEntry
 {
     bool8 isSpecialTrainer;
@@ -24,7 +17,6 @@ struct PokegearMatchCallEntry
 struct PokegearListItem
 {
     union {
-        struct PokegearMonListItem mon;
         struct PokegearMatchCallEntry call;
     } item;
 };
@@ -45,13 +37,6 @@ struct PokegearListTemplate
     u8 fontId;
     PokegearListBufferItemFunc bufferItemFunc;
     void (*iconDrawFunc)(u16 windowId, u32 listItemId, u32 baseTile);
-};
-
-struct PokegearMonList
-{
-    u16 listCount;
-    u16 currIndex;
-    struct PokegearMonListItem monData[TOTAL_BOXES_COUNT * IN_BOX_COUNT + PARTY_SIZE];
 };
 
 // Return values of LoopedTask functions.
@@ -78,21 +63,15 @@ enum
     POKEGEAR_SUBSTRUCT_REGION_MAP_ZOOM,
     POKEGEAR_SUBSTRUCT_MATCH_CALL_MAIN,
     POKEGEAR_SUBSTRUCT_MATCH_CALL_OPEN,
-    POKEGEAR_SUBSTRUCT_RIBBONS_MON_LIST,
-    POKEGEAR_SUBSTRUCT_RIBBONS_MON_MENU,
-    POKEGEAR_SUBSTRUCT_RIBBONS_SUMMARY_LIST,
-    POKEGEAR_SUBSTRUCT_RIBBONS_SUMMARY_MENU,
     POKEGEAR_SUBSTRUCT_UNUSED,
     POKEGEAR_SUBSTRUCT_REGION_MAP,
     POKEGEAR_SUBSTRUCT_LIST,
-    POKEGEAR_SUBSTRUCT_MON_LIST,
     POKEGEAR_SUBSTRUCT_COUNT,
 };
 
 enum
 {
     POKEGEAR_GFX_MAIN_MENU,
-    POKEGEAR_GFX_RIBBONS_MENU,
     POKEGEAR_GFX_MATCH_CALL_MENU,
     POKEGEAR_GFX_MAP_MENU_ZOOMED_OUT,
     POKEGEAR_GFX_MAP_MENU_ZOOMED_IN,
@@ -102,15 +81,11 @@ enum
 #define POKEGEAR_MENU_IDS_START 100000
 enum
 {
-    POKEGEAR_MAIN_MENU = POKEGEAR_MENU_IDS_START, // The main menu where the player selects Map/Match Call/Ribbons
+    POKEGEAR_MAIN_MENU = POKEGEAR_MENU_IDS_START, // The main menu where the player selects Map/Match Call
     POKEGEAR_MAIN_MENU_CURSOR_ON_MAP,
     POKEGEAR_MAIN_MENU_CURSOR_ON_MATCH_CALL,
-    POKEGEAR_MAIN_MENU_CURSOR_ON_RIBBONS,
     POKEGEAR_REGION_MAP,
     POKEGEAR_MATCH_CALL,
-    POKEGEAR_RIBBONS_MON_LIST,                   // The list of Pokémon with ribbons
-    POKEGEAR_RIBBONS_SUMMARY_SCREEN,             // The ribbon summary screen shown when a Pokémon has been selected
-    POKEGEAR_RIBBONS_RETURN_TO_MON_LIST,         // Exited the summary screen back to the ribbon list
 };
 
 enum
@@ -127,7 +102,6 @@ enum
 {
     POKEGEAR_MENUITEM_MAP,
     POKEGEAR_MENUITEM_MATCH_CALL,
-    POKEGEAR_MENUITEM_RIBBONS,
     POKEGEAR_MENUITEM_SWITCH_OFF,
 };
 
@@ -144,9 +118,6 @@ enum
     HELPBAR_MC_TRAINER_LIST,
     HELPBAR_MC_CALL_MENU,
     HELPBAR_MC_CHECK_PAGE,
-    HELPBAR_RIBBONS_MON_LIST,
-    HELPBAR_RIBBONS_LIST,
-    HELPBAR_RIBBONS_CHECK,
     HELPBAR_COUNT
 };
 
@@ -206,8 +177,6 @@ enum RegionMapFuncIds
 {
     POKEGEAR_MENU_FUNC_NONE,
     POKEGEAR_MENU_FUNC_MOVE_CURSOR,
-    POKEGEAR_MENU_FUNC_NO_RIBBON_WINNERS,
-    POKEGEAR_MENU_FUNC_RESHOW_DESCRIPTION,
     POKEGEAR_MENU_FUNC_OPEN_FEATURE,
 };
 
@@ -262,7 +231,6 @@ void Pokegear_AllocAndLoadPalettes(const struct SpritePalette *palettes);
 bool32 IsLoopedTaskActive(u32 taskId);
 void SetPokegearMode(u16 mode);
 u32 GetPokegearMode(void);
-bool32 CanViewRibbonsMenu(void);
 void SetPokegearVBlankCallback(void);
 void SetVBlankCallback_(IntrCallback callback);
 
@@ -319,7 +287,6 @@ void HideSpinningPokegearSprite(void);
 void UpdateRegionMapRightHeaderTiles(u32 menuGfxId);
 void HideMainOrSubMenuLeftHeader(u32 id, bool32 onRightSide);
 void SlideMenuHeaderUp(void);
-void PokegearFillPalette(u32 palIndex, u16 fillValue);
 u32 PokegearMainMenuLoopedTaskIsActive(void);
 bool32 WaitForPokegearShutdownFade(void);
 void SetActiveMenuLoopTasks(void *createLoopTask, void *isLoopTaskActive); // Fix types later.
@@ -328,7 +295,6 @@ void ShutdownPokegear(void);
 // pokegear_menu_handler.c
 bool32 PokegearCallback_Init_MainMenuCursorOnMap(void);
 bool32 PokegearCallback_Init_MainMenuCursorOnMatchCall(void);
-bool32 PokegearCallback_Init_MainMenuCursorOnRibbons(void);
 u32 GetMenuHandlerCallback(void);
 void FreeMenuHandlerSubstruct1(void);
 int GetPokegearMenuType(void);
@@ -381,25 +347,5 @@ bool32 IsRegionMapLoopedTaskActive(void);
 void FreeRegionMapSubstruct1(void);
 void FreeRegionMapSubstruct2(void);
 void UpdateRegionMapHelpBarText(void);
-
-// pokegear_ribbons_list.c
-bool32 PokegearCallback_Init_MonRibbonList(void);
-bool32 PokegearCallback_Init_RibbonsMonListFromSummary(void);
-u32 GetRibbonsMonListCallback(void);
-void FreeRibbonsMonList(void);
-bool32 OpenRibbonsMonList(void);
-bool32 OpenRibbonsMonListFromRibbonsSummary(void);
-void CreateRibbonsMonListLoopedTask(s32 idx);
-bool32 IsRibbonsMonListLoopedTaskActive(void);
-void FreeRibbonsMonMenu(void);
-
-// pokegear_ribbons_summary.c
-bool32 PokegearCallback_Init_RibbonsSummaryMenu(void);
-u32 GetRibbonsSummaryMenuCallback(void);
-void FreeRibbonsSummaryScreen1(void);
-bool32 OpenRibbonsSummaryMenu(void);
-void CreateRibbonsSummaryLoopedTask(s32 id);
-u32 IsRibbonsSummaryLoopedTaskActive(void);
-void FreeRibbonsSummaryScreen2(void);
 
 #endif // GUARD_POKEGEAR_H

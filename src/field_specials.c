@@ -1496,7 +1496,6 @@ void GiveLeadMonEffortRibbon(void)
     bool8 ribbonSet;
     struct Pokemon *leadMon;
     IncrementGameStat(GAME_STAT_RECEIVED_RIBBONS);
-    FlagSet(FLAG_SYS_RIBBON_GET);
     ribbonSet = TRUE;
     leadMon = &gParties[B_TRAINER_PLAYER][GetLeadMonIndex()];
     SetMonData(leadMon, MON_DATA_EFFORT_RIBBON, &ribbonSet);

@@ -1571,7 +1571,7 @@ static u32 Debug_CheckToggleFlags(u8 id)
         result = FlagGet(FLAG_HAS_MATCH_CALL);
         break;
     case DEBUG_FLAGVAR_MENU_ITEM_TOGGLE_RIBBONS:
-        result = FlagGet(FLAG_SYS_RIBBON_GET);
+        result = FlagGet(FLAG_UNUSED_0x89B);
         break;
     case DEBUG_FLAGVAR_MENU_ITEM_TOGGLE_RUN_SHOES:
         result = FlagGet(FLAG_SYS_B_DASH);
@@ -3026,11 +3026,11 @@ static void DebugAction_FlagsVars_SwitchMatchCall(u8 taskId)
 
 static void DebugAction_FlagsVars_SwitchRibbons(u8 taskId)
 {
-    if (FlagGet(FLAG_SYS_RIBBON_GET))
+    if (FlagGet(FLAG_UNUSED_0x89B))
         PlaySE(SE_PC_OFF);
     else
         PlaySE(SE_PC_LOGIN);
-    FlagToggle(FLAG_SYS_RIBBON_GET);
+    FlagToggle(FLAG_UNUSED_0x89B);
 }
 
 static void DebugAction_FlagsVars_RunningShoes(u8 taskId)
@@ -3854,7 +3854,7 @@ static bool32 DebugSelection_Pokemon_GiveAllRibbons(u8 taskId)
     {
         SetMonData(mon, i, &hasRibbon);
     }
-    FlagSet(FLAG_SYS_RIBBON_GET);
+    FlagSet(FLAG_UNUSED_0x89B);
     DebugNativeStep_CloseDebugWindow(taskId);
     return TRUE;
 }

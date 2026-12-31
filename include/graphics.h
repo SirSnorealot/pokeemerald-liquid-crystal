@@ -1987,11 +1987,7 @@ extern const u32 gPokegearHeader_Gfx[];
 extern const u32 gPokegearHeader_Tilemap[];
 extern const u32 gPokegearLeftHeaderHoennMap_Gfx[];
 extern const u32 gPokegearLeftHeaderMainMenu_Gfx[];
-extern const u32 gPokegearLeftHeaderRibbons_Gfx[];
 extern const u32 gPokegearLeftHeaderMatchCall_Gfx[];
-extern const u16 gPokegearRibbonsSummaryBg_Pal[];
-extern const u32 gPokegearRibbonsSummaryBg_Gfx[];
-extern const u32 gPokegearRibbonsSummaryBg_Tilemap[];
 
 extern const u32 gSummaryScreen_Gfx[];
 extern const u16 gSummaryScreen_Pal[];

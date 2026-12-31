@@ -20,7 +20,6 @@ struct Pokegear_Menu
 static bool32 UpdateMenuCursorPos(struct Pokegear_Menu *);
 static u32 GetMenuId(struct Pokegear_Menu *);
 static void SetMenuIdAndCB(struct Pokegear_Menu *, u32);
-static u32 HandleCantOpenRibbonsInput(struct Pokegear_Menu *);
 static u32 HandleMainMenuInputEndTutorial(struct Pokegear_Menu *);
 static u32 HandleMainMenuInputTutorial(struct Pokegear_Menu *);
 static u32 HandleMainMenuInput(struct Pokegear_Menu *);
@@ -52,8 +51,6 @@ static void InitMainMenu(struct Pokegear_Menu *menu, u32 cursorItem)
     if (FlagGet(FLAG_ADDED_MAP_TO_POKEGEAR))
         menu->mainMenuItems[menu->numMainMenuItems++] = POKEGEAR_MENUITEM_MAP;
     menu->mainMenuItems[menu->numMainMenuItems++] = POKEGEAR_MENUITEM_MATCH_CALL;
-    if (FlagGet(FLAG_SYS_RIBBON_GET))
-        menu->mainMenuItems[menu->numMainMenuItems++] = POKEGEAR_MENUITEM_RIBBONS;
     menu->mainMenuItems[menu->numMainMenuItems++] = POKEGEAR_MENUITEM_SWITCH_OFF;
 
     menu->cursorPos = 0;
@@ -94,20 +91,6 @@ bool32 PokegearCallback_Init_MainMenuCursorOnMatchCall(void)
     //menu->currMenuItem = POKEGEAR_MENUITEM_MATCH_CALL;
     InitMainMenu(menu, POKEGEAR_MENUITEM_MATCH_CALL);
     menu->helpBarIndex = HELPBAR_NONE;
-    SetMenuInputHandler(menu);
-    return TRUE;
-}
-
-bool32 PokegearCallback_Init_MainMenuCursorOnRibbons(void)
-{
-    struct Pokegear_Menu *menu = AllocSubstruct(POKEGEAR_SUBSTRUCT_MAIN_MENU_HANDLER, sizeof(struct Pokegear_Menu));
-    if (!menu)
-        return FALSE;
-
-    //menu->menuType = GetPokegearMainMenuType();
-    //menu->cursorPos = POKEGEAR_MENUITEM_RIBBONS;
-    //menu->currMenuItem = POKEGEAR_MENUITEM_RIBBONS;
-    InitMainMenu(menu, POKEGEAR_MENUITEM_RIBBONS);
     SetMenuInputHandler(menu);
     return TRUE;
 }
@@ -169,18 +152,6 @@ static u32 HandleMainMenuInput(struct Pokegear_Menu *menu)
             menu->helpBarIndex = HELPBAR_MC_TRAINER_LIST;
             SetMenuIdAndCB(menu, POKEGEAR_MATCH_CALL);
             return POKEGEAR_MENU_FUNC_OPEN_FEATURE;
-        case POKEGEAR_MENUITEM_RIBBONS:
-            if (CanViewRibbonsMenu())
-            {
-                menu->helpBarIndex = HELPBAR_RIBBONS_MON_LIST;
-                SetMenuIdAndCB(menu, POKEGEAR_RIBBONS_MON_LIST);
-                return POKEGEAR_MENU_FUNC_OPEN_FEATURE;
-            }
-            else
-            {
-                menu->callback = HandleCantOpenRibbonsInput;
-                return POKEGEAR_MENU_FUNC_NO_RIBBON_WINNERS;
-            }
         case POKEGEAR_MENUITEM_SWITCH_OFF:
             return POKEGEAR_MENU_FUNC_EXIT;
         }
@@ -253,25 +224,6 @@ static u32 HandleMainMenuInputEndTutorial(struct Pokegear_Menu *menu)
     {
         return -1;
     }
-    return POKEGEAR_MENU_FUNC_NONE;
-}
-
-// Handles input after selecting Ribbons when there are no ribbon winners left
-// Selecting it again just reprints the Ribbon description to replace the "No Ribbon winners" message
-static u32 HandleCantOpenRibbonsInput(struct Pokegear_Menu *menu)
-{
-    if (UpdateMenuCursorPos(menu))
-    {
-        menu->callback = GetMainMenuInputHandler();
-        return POKEGEAR_MENU_FUNC_MOVE_CURSOR;
-    }
-
-    if (JOY_NEW(A_BUTTON | B_BUTTON))
-    {
-        menu->callback = GetMainMenuInputHandler();
-        return POKEGEAR_MENU_FUNC_RESHOW_DESCRIPTION;
-    }
-
     return POKEGEAR_MENU_FUNC_NONE;
 }
 

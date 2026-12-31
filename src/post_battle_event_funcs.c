@@ -61,7 +61,6 @@ int GameClear(void)
     if (ribbonGet == TRUE)
     {
         IncrementGameStat(GAME_STAT_RECEIVED_RIBBONS);
-        FlagSet(FLAG_SYS_RIBBON_GET);
 
         for (i = 1; i < 6; i++)
         {
@@ -127,7 +126,6 @@ bool8 EnterHallOfFame(void)
     if (gaveAtLeastOneRibbon == TRUE)
     {
         IncrementGameStat(GAME_STAT_RECEIVED_RIBBONS);
-        FlagSet(FLAG_SYS_RIBBON_GET);
     }
     SetMainCallback2(CB2_DoHallOfFameScreenFrlg);
     return FALSE;

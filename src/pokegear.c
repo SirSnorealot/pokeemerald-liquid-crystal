@@ -19,7 +19,6 @@ struct PokegearResources
     u32 (*currentMenuCb1)(void);
     u32 currentMenuIndex;
     u16 mode;
-    bool32 hasAnyRibbons;
     void *substructPtrs[POKEGEAR_SUBSTRUCT_COUNT];
 };
 
@@ -37,7 +36,6 @@ struct PokegearCallbacks
 static u32 GetCurrentMenuCB(void);
 static u32 IsActiveMenuLoopTaskActive_(void);
 static bool32 SetActivePokegearMenu(u32);
-static bool32 AnyMonHasRibbon(void);
 static void InitPokegearResources(struct PokegearResources *);
 static void InitKeys_(void);
 static void FreePokegearResources(void);
@@ -80,16 +78,6 @@ const struct PokegearCallbacks PokegearMenuCallbacks[] =
         .free1 = FreeMenuHandlerSubstruct1,
         .free2 = FreeMenuHandlerSubstruct2,
     },
-    [POKEGEAR_MAIN_MENU_CURSOR_ON_RIBBONS - POKEGEAR_MENU_IDS_START] =
-    {
-        .init = PokegearCallback_Init_MainMenuCursorOnRibbons,
-        .callback = GetMenuHandlerCallback,
-        .open = OpenPokegearMenuNotInitial,
-        .createLoopTask = CreateMenuHandlerLoopedTask,
-        .isLoopTaskActive = IsMenuHandlerLoopedTaskActive,
-        .free1 = FreeMenuHandlerSubstruct1,
-        .free2 = FreeMenuHandlerSubstruct2,
-    },
     [POKEGEAR_REGION_MAP - POKEGEAR_MENU_IDS_START] =
     {
         .init = PokegearCallback_Init_RegionMap,
@@ -109,36 +97,6 @@ const struct PokegearCallbacks PokegearMenuCallbacks[] =
         .isLoopTaskActive = IsMatchCallLoopedTaskActive,
         .free1 = FreeMatchCallSubstruct1,
         .free2 = FreeMatchCallSubstruct2,
-    },
-    [POKEGEAR_RIBBONS_MON_LIST - POKEGEAR_MENU_IDS_START] =
-    {
-        .init = PokegearCallback_Init_MonRibbonList,
-        .callback = GetRibbonsMonListCallback,
-        .open = OpenRibbonsMonList,
-        .createLoopTask = CreateRibbonsMonListLoopedTask,
-        .isLoopTaskActive = IsRibbonsMonListLoopedTaskActive,
-        .free1 = FreeRibbonsMonList,
-        .free2 = FreeRibbonsMonMenu,
-    },
-    [POKEGEAR_RIBBONS_SUMMARY_SCREEN - POKEGEAR_MENU_IDS_START] =
-    {
-        .init = PokegearCallback_Init_RibbonsSummaryMenu,
-        .callback = GetRibbonsSummaryMenuCallback,
-        .open = OpenRibbonsSummaryMenu,
-        .createLoopTask = CreateRibbonsSummaryLoopedTask,
-        .isLoopTaskActive = IsRibbonsSummaryLoopedTaskActive,
-        .free1 = FreeRibbonsSummaryScreen1,
-        .free2 = FreeRibbonsSummaryScreen2,
-    },
-    [POKEGEAR_RIBBONS_RETURN_TO_MON_LIST - POKEGEAR_MENU_IDS_START] =
-    {
-        .init = PokegearCallback_Init_RibbonsMonListFromSummary,
-        .callback = GetRibbonsMonListCallback,
-        .open = OpenRibbonsMonListFromRibbonsSummary,
-        .createLoopTask = CreateRibbonsMonListLoopedTask,
-        .isLoopTaskActive = IsRibbonsMonListLoopedTaskActive,
-        .free1 = FreeRibbonsMonList,
-        .free2 = FreeRibbonsMonMenu,
     },
 };
 
@@ -320,37 +278,7 @@ static void InitPokegearResources(struct PokegearResources *resources)
 
     resources->mode = POKEGEAR_MODE_NORMAL;
     resources->currentMenuIndex = 0;
-    resources->hasAnyRibbons = AnyMonHasRibbon();
     resources->currentMenuCb1 = NULL;
-}
-
-static bool32 AnyMonHasRibbon(void)
-{
-    int i, j;
-
-    for (i = 0; i < PARTY_SIZE; i++)
-    {
-        if (GetMonData(&gParties[B_TRAINER_PLAYER][i],  MON_DATA_SANITY_HAS_SPECIES)
-            && !GetMonData(&gParties[B_TRAINER_PLAYER][i], MON_DATA_SANITY_IS_EGG)
-            && GetMonData(&gParties[B_TRAINER_PLAYER][i], MON_DATA_RIBBON_COUNT) != 0)
-        {
-            return TRUE;
-        }
-    }
-
-    for (j = 0; j < TOTAL_BOXES_COUNT; j++)
-    {
-        for (i = 0; i < IN_BOX_COUNT; i++)
-        {
-            if (CheckBoxMonSanityAt(j, i)
-                && GetBoxMonDataAt(j, i, MON_DATA_RIBBON_COUNT) != 0)
-            {
-                return TRUE;
-            }
-        }
-    }
-
-    return FALSE;
 }
 
 static void CB2_Pokegear(void)
@@ -508,9 +436,4 @@ u32 GetPokegearMode(void)
 void SetPokegearMode(u16 mode)
 {
     gPokegearResources->mode = mode;
-}
-
-bool32 CanViewRibbonsMenu(void)
-{
-    return gPokegearResources->hasAnyRibbons;
 }

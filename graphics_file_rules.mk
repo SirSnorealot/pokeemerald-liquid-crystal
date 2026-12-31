@@ -302,6 +302,5 @@ $(WALLPAPERGFXDIR)/whiscash/tiles.4bpp: $(WALLPAPERGFXDIR)/friends_frame2.4bpp $
 
 $(PKGEAROPTIONSGFXDIR)/options.4bpp: $(PKGEAROPTIONSGFXDIR)/hoenn_map.4bpp \
                                      $(PKGEAROPTIONSGFXDIR)/match_call.4bpp \
-                                     $(PKGEAROPTIONSGFXDIR)/ribbons.4bpp \
                                      $(PKGEAROPTIONSGFXDIR)/switch_off.4bpp
 	@cat $^ >$@
