@@ -6,7 +6,7 @@ BATTRANSGFXDIR := graphics/battle_transitions
 TYPESGFXDIR := graphics/types
 ROULETTEGFXDIR := graphics/roulette
 SLOTMACHINEGFXDIR := graphics/slot_machine
-PKGEAROPTIONSGFXDIR := graphics/pokegear/options
+#PKGEAROPTIONSGFXDIR := graphics/pokegear/options
 WALLPAPERGFXDIR := graphics/pokemon_storage/wallpapers
 JPCONTESTGFXDIR := graphics/contest/japanese
 TITLESCREENGFXDIR := graphics/title_screen
@@ -300,7 +300,7 @@ $(WALLPAPERGFXDIR)/whiscash/tiles.4bpp: $(WALLPAPERGFXDIR)/friends_frame2.4bpp $
 
 ### Pokegear ###
 
-$(PKGEAROPTIONSGFXDIR)/options.4bpp: $(PKGEAROPTIONSGFXDIR)/hoenn_map.4bpp \
-                                     $(PKGEAROPTIONSGFXDIR)/match_call.4bpp \
-                                     $(PKGEAROPTIONSGFXDIR)/switch_off.4bpp
-	@cat $^ >$@
+#$(PKGEAROPTIONSGFXDIR)/options.4bpp: $(PKGEAROPTIONSGFXDIR)/hoenn_map.4bpp
+#                                     $(PKGEAROPTIONSGFXDIR)/match_call.4bpp
+#                                     $(PKGEAROPTIONSGFXDIR)/switch_off.4bpp
+#	@cat $^ >$@

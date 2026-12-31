@@ -116,11 +116,11 @@ static const struct CompressedSpriteSheet sMenuLeftHeaderSpriteSheet =
 
 static const struct CompressedSpriteSheet sMenuLeftHeaderSpriteSheets[] =
 {
-    [POKEGEAR_GFX_MAIN_MENU] = {
-        .data = gPokegearLeftHeaderMainMenu_Gfx,
-        .size = 0x20,
-        .tag = 3
-    },
+    //[POKEGEAR_GFX_MAIN_MENU] = {
+    //    .data = gPokegearLeftHeaderMainMenu_Gfx,
+    //    .size = 0x20,
+    //    .tag = 3
+    //},
     [POKEGEAR_GFX_MATCH_CALL_MENU] = {
         .data = gPokegearLeftHeaderMatchCall_Gfx,
         .size = 0x20,

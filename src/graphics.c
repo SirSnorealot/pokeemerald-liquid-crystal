@@ -1882,9 +1882,9 @@ const u16 gContestResultsTitle_Tilemap[]        = INCBIN_U16("graphics/contest/r
 
 // PokéNav
 
-const u16 gPokegearOptions_Tilemap[] = INCBIN_U16("graphics/pokegear/options/options.bin");
-const u32 gPokegearOptions_Gfx[] = INCGFX_U32("graphics/pokegear/options/options.4bpp", ".smol");
-const u16 gPokegearOptions_Pal[] = INCGFX_U16("graphics/pokegear/options/options.pal", ".gbapal");
+//const u16 gPokegearOptions_Tilemap[] = INCBIN_U16("graphics/pokegear/options/options.bin");
+//const u32 gPokegearOptions_Gfx[] = INCGFX_U32("graphics/pokegear/options/options.4bpp", ".smol");
+//const u16 gPokegearOptions_Pal[] = INCGFX_U16("graphics/pokegear/options/options.pal", ".gbapal");
 
 const u16 gPokegearHeader_Pal[] = INCGFX_U16("graphics/pokegear/header.png", ".gbapal");
 const u32 gPokegearHeader_Gfx[] = INCGFX_U32("graphics/pokegear/header.png", ".4bpp.smol", "-num_tiles 53 -Wnum_tiles"); // TODO: use width 9 and makefile rule for cleanliness, make wasnt behaving, didnt want to apply num_tiles to this
@@ -1892,7 +1892,7 @@ const u32 gPokegearHeader_Tilemap[] = INCGFX_U32("graphics/pokegear/header.bin",
 
 const u16 gPokegearLeftHeader_Pal[] = INCGFX_U16("graphics/pokegear/left_headers/palette.pal", ".gbapal");
 const u32 gPokegearLeftHeaderMatchCall_Gfx[] = INCGFX_U32("graphics/pokegear/left_headers/match_call.png", ".4bpp.smol");
-const u32 gPokegearLeftHeaderMainMenu_Gfx[] = INCGFX_U32("graphics/pokegear/left_headers/main_menu.png", ".4bpp.smol");
+//const u32 gPokegearLeftHeaderMainMenu_Gfx[] = INCGFX_U32("graphics/pokegear/left_headers/main_menu.png", ".4bpp.smol");
 const u32 gPokegearLeftHeaderHoennMap_Gfx[] = INCGFX_U32("graphics/pokegear/left_headers/hoenn_map.png", ".4bpp.smol");
 
 const u16 gPokegearMessageBox_Pal[] = INCGFX_U16("graphics/pokegear/message.png", ".gbapal");
