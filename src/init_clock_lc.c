@@ -147,7 +147,8 @@ static const u8 sText_Minutes[] = _(" min.");
 static const u8 sText_UpArrow[] = _("{UP_ARROW}");
 static const u8 sText_DownArrow[] = _("{DOWN_ARROW}");
 
-static const u8 *const sDayNames[WEEKDAY_COUNT] =
+//static const u8 *const sDayNames[WEEKDAY_COUNT] =
+const u8 *const gDayNames[WEEKDAY_COUNT] =
 {
     [WEEKDAY_SUN] = COMPOUND_STRING("SUNDAY"),
     [WEEKDAY_MON] = COMPOUND_STRING("MONDAY"),
@@ -307,7 +308,8 @@ static void FormatStepValue(u8 *dest, u32 step, u32 value)
     switch (step)
     {
     case STEP_DAY:
-        StringCopy(dest, sDayNames[value]);
+        //StringCopy(dest, sDayNames[value]);
+        StringCopy(dest, gDayNames[value]);
         break;
     case STEP_HOUR:
         StringCopy(FormatHour(dest, value), GetMeridiem(value));
@@ -323,7 +325,8 @@ static void BufferDayAndTime(const s16 *data)
 {
     u8 *dest;
 
-    StringCopy(gStringVar1, sDayNames[tValue(STEP_DAY)]);
+    //StringCopy(gStringVar1, sDayNames[tValue(STEP_DAY)]);
+    StringCopy(gStringVar1, gDayNames[tValue(STEP_DAY)]);
     dest = FormatHour(gStringVar2, tValue(STEP_HOUR));
     *dest++ = CHAR_COLON;
     dest = ConvertIntToDecimalStringN(dest, tValue(STEP_MINUTE), STR_CONV_MODE_LEADING_ZEROS, 2);

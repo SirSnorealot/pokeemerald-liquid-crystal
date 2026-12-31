@@ -83,3 +83,7 @@ Also thanks to all the hard work put into [pokemerald](https://github.com/pret/p
 [Sword & Shield Party Menu](https://github.com/montmoguri/pokeemerald-expansion/wiki/Sword-&-Shield-Party-Menu) by Montblanc (montmoguri). Additional credits: RavePossum (animated mon sprite code from BW summary screen), Kasen (item multi-use for medicine, exp/rare candies, EV items/berries), hedara (idea of sprite text printing on transparent window and sprite 1 priority below), Archie (comfy_anim spam), ShantyTown (creating comfy_anim), Doodle (idea to animate item switching)  
 [Sword & Shield Storage System](https://github.com/montmoguri/pokeemerald-expansion/wiki/Sword-&-Shield-Storage-System) by Montblanc (montmoguri). Additional credits: Zatsu (alpha blending in move items/chooseboxmon modes), hedara (BG y-offset technique used for the mon info panel)  
 [New Main Menu UI With Mugshot](https://github.com/pret/pokeemerald/wiki/New-Main-Menu-UI-With-Mugshot-by-Archie-and-Mudskip) by Archie (code) and Mudskip (graphics). Additional credits: ghoulslash (UI shell code), Grunt Lucas (knowledge download)  
+
+### Graphics Used
+
+[PokéGear main menu icons and clock](https://github.com/TeamAquasHideout/Team-Aquas-Asset-Repo/blob/main/User%20Interface/Project%20Palladium/newpokegeargridirontg6.png) by Gridiron and the Project Palladium team  

@@ -78,6 +78,16 @@ const struct PokegearCallbacks PokegearMenuCallbacks[] =
         .free1 = FreeMenuHandlerSubstruct1,
         .free2 = FreeMenuHandlerSubstruct2,
     },
+    [POKEGEAR_MAIN_MENU_CURSOR_ON_RADIO - POKEGEAR_MENU_IDS_START] =
+    {
+        .init = PokegearCallback_Init_MainMenuCursorOnRadio,
+        .callback = GetMenuHandlerCallback,
+        .open = OpenPokegearMenuNotInitial,
+        .createLoopTask = CreateMenuHandlerLoopedTask,
+        .isLoopTaskActive = IsMenuHandlerLoopedTaskActive,
+        .free1 = FreeMenuHandlerSubstruct1,
+        .free2 = FreeMenuHandlerSubstruct2,
+    },
     [POKEGEAR_REGION_MAP - POKEGEAR_MENU_IDS_START] =
     {
         .init = PokegearCallback_Init_RegionMap,
@@ -97,6 +107,16 @@ const struct PokegearCallbacks PokegearMenuCallbacks[] =
         .isLoopTaskActive = IsMatchCallLoopedTaskActive,
         .free1 = FreeMatchCallSubstruct1,
         .free2 = FreeMatchCallSubstruct2,
+    },
+    [POKEGEAR_RADIO - POKEGEAR_MENU_IDS_START] =
+    {
+        .init = PokegearCallback_Init_Radio,
+        .callback = GetRadioCallback,
+        .open = OpenPokegearRadio,
+        .createLoopTask = CreateRadioLoopedTask,
+        .isLoopTaskActive = IsRadioLoopedTaskActive,
+        .free1 = FreeRadioSubstruct1,
+        .free2 = FreeRadioSubstruct2,
     },
 };
 

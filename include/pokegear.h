@@ -66,6 +66,8 @@ enum
     POKEGEAR_SUBSTRUCT_UNUSED,
     POKEGEAR_SUBSTRUCT_REGION_MAP,
     POKEGEAR_SUBSTRUCT_LIST,
+    POKEGEAR_SUBSTRUCT_RADIO_STATE,
+    POKEGEAR_SUBSTRUCT_RADIO_GFX,
     POKEGEAR_SUBSTRUCT_COUNT,
 };
 
@@ -84,8 +86,10 @@ enum
     POKEGEAR_MAIN_MENU = POKEGEAR_MENU_IDS_START, // The main menu where the player selects Map/Match Call
     POKEGEAR_MAIN_MENU_CURSOR_ON_MAP,
     POKEGEAR_MAIN_MENU_CURSOR_ON_MATCH_CALL,
+    POKEGEAR_MAIN_MENU_CURSOR_ON_RADIO,
     POKEGEAR_REGION_MAP,
     POKEGEAR_MATCH_CALL,
+    POKEGEAR_RADIO,
 };
 
 enum
@@ -102,6 +106,7 @@ enum
 {
     POKEGEAR_MENUITEM_MAP,
     POKEGEAR_MENUITEM_MATCH_CALL,
+    POKEGEAR_MENUITEM_RADIO,
     POKEGEAR_MENUITEM_SWITCH_OFF,
 };
 
@@ -118,6 +123,7 @@ enum
     HELPBAR_MC_TRAINER_LIST,
     HELPBAR_MC_CALL_MENU,
     HELPBAR_MC_CHECK_PAGE,
+    HELPBAR_RADIO,
     HELPBAR_COUNT
 };
 
@@ -212,6 +218,12 @@ enum
     POKEGEAR_MAP_FUNC_FLY
 };
 
+enum
+{
+    POKEGEAR_RADIO_FUNC_NONE,
+    POKEGEAR_RADIO_FUNC_EXIT
+};
+
 // Modes for PokegearFadeScreen
 enum {
     POKEGEAR_FADE_TO_BLACK,
@@ -295,6 +307,7 @@ void ShutdownPokegear(void);
 // pokegear_menu_handler.c
 bool32 PokegearCallback_Init_MainMenuCursorOnMap(void);
 bool32 PokegearCallback_Init_MainMenuCursorOnMatchCall(void);
+bool32 PokegearCallback_Init_MainMenuCursorOnRadio(void);
 u32 GetMenuHandlerCallback(void);
 void FreeMenuHandlerSubstruct1(void);
 int GetPokegearMenuType(void);
@@ -347,5 +360,14 @@ bool32 IsRegionMapLoopedTaskActive(void);
 void FreeRegionMapSubstruct1(void);
 void FreeRegionMapSubstruct2(void);
 void UpdateRegionMapHelpBarText(void);
+
+// pokegear_radio.c
+bool32 PokegearCallback_Init_Radio(void);
+u32 GetRadioCallback(void);
+bool32 OpenPokegearRadio(void);
+void CreateRadioLoopedTask(s32 index);
+bool32 IsRadioLoopedTaskActive(void);
+void FreeRadioSubstruct1(void);
+void FreeRadioSubstruct2(void);
 
 #endif // GUARD_POKEGEAR_H

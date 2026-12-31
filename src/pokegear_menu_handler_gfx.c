@@ -14,6 +14,8 @@
 #include "window.h"
 #include "strings.h"
 #include "scanline_effect.h"
+#include "rtc.h"
+#include "init_clock.h"
 #include "constants/songs.h"
 #include "constants/rgb.h"
 
@@ -21,23 +23,63 @@
 #define GFXTAG_OPTIONS    3
 
 #define PALTAG_BLUE_LIGHT 3
-#define PALTAG_OPTIONS_DEFAULT 4 // Includes green for Region Map
-#define PALTAG_OPTIONS_BEIGE 7
-#define PALTAG_OPTIONS_RED 8
+//#define PALTAG_OPTIONS_DEFAULT 4 // Includes green for Region Map
+//#define PALTAG_OPTIONS_BEIGE 7
+//#define PALTAG_OPTIONS_RED 8
+#define PALTAG_OPTIONS_DEFAULT 4 // All option icons share one palette
 
 #define PALTAG_OPTIONS_START PALTAG_OPTIONS_DEFAULT
 
-#define NUM_OPTION_SUBSPRITES 4
+//#define NUM_OPTION_SUBSPRITES 4
+#define NUM_OPTION_SUBSPRITES 1 // Each option is a single icon
 
-#define OPTION_DEFAULT_X   140
-#define OPTION_SELECTED_X  130
-#define OPTION_EXIT_X      (DISPLAY_WIDTH + 16)
+//#define OPTION_DEFAULT_X   140
+//#define OPTION_SELECTED_X  130
+//#define OPTION_EXIT_X      (DISPLAY_WIDTH + 16)
+
+// The option icons are 33x30. They're drawn at the left of a 64x32 sprite, one pixel below its top.
+// The icons form a column along the left edge of the screen, and an icon's leftmost 4 pixels
+// are off screen unless it's selected. The X positions below are of the sprite's center.
+#define OPTION_ICON_WIDTH   33
+#define OPTION_ICON_HEIGHT  30
+#define OPTION_DEFAULT_X   (32 - 4)
+#define OPTION_SELECTED_X  32
+#define OPTION_EXIT_X      (-32)
+
+// The clock is drawn on a window. These positions are relative to that window.
+#define CLOCK_DAY_X             18 // Left edge of the box for the day of the week
+#define CLOCK_DAY_Y             23
+#define CLOCK_DAY_WIDTH         149
+#define CLOCK_DIGITS_Y          59
+#define CLOCK_MERIDIEM_X        116
+#define CLOCK_MERIDIEM_Y        61
+
+#define CLOCK_DIGIT_WIDTH       11
+#define CLOCK_DIGIT_HEIGHT      16
+//#define CLOCK_MERIDIEM_WIDTH    9
+#define CLOCK_MERIDIEM_WIDTH    10
+#define CLOCK_MERIDIEM_HEIGHT   12
+
+// Cells of clock_digits.png. Each one is 16x16.
+enum
+{
+    CLOCK_CELL_BLANK, // A digit with no lit segments
+    CLOCK_CELL_0,
+    CLOCK_CELL_AM = CLOCK_CELL_0 + 10,
+    CLOCK_CELL_PM,
+    CLOCK_CELL_COUNT
+};
+#define CLOCK_CELL_SIZE 16
 
 struct Pokegear_MenuGfx
 {
     bool32 (*isTaskActiveCB)(void);
     u32 loopedTaskId;
     u16 optionDescWindowId;
+    u16 clockWindowId;
+    u8 clockTaskId;
+    s8 clockHours;   // Time currently shown on the clock
+    s8 clockMinutes;
     u8 bg3ScrollTaskId;
     u8 cursorPos;
     u8 numIconsBlending;
@@ -63,17 +105,20 @@ static void StartOptionAnimations_Enter(void);
 static void StartOptionAnimations_CursorMoved(void);
 static void StartOptionAnimations_Exit(void);
 static void StartOptionSlide(struct Sprite **, s32, s32, s32);
-static void StartOptionZoom(struct Sprite **);
+//static void StartOptionZoom(struct Sprite **);
 static bool32 AreMenuOptionSpritesMoving(void);
 static void SetOptionInvisibility(struct Sprite **, bool32);
 static void SpriteCB_OptionSlide(struct Sprite *);
-static void SpriteCB_OptionZoom(struct Sprite *);
-static void Task_OptionBlend(u8);
-static void CreateMatchCallBlueLightSprite(void);
-static void SpriteCB_BlinkingBlueLight(struct Sprite *);
-static void DestroyRematchBlueLightSprite(void);
+//static void SpriteCB_OptionZoom(struct Sprite *);
+//static void Task_OptionBlend(u8);
+//static void CreateMatchCallBlueLightSprite(void);
+//static void SpriteCB_BlinkingBlueLight(struct Sprite *);
+//static void DestroyRematchBlueLightSprite(void);
 static void AddOptionDescriptionWindow(void);
 static void PrintCurrentOptionDescription(void);
+static void AddClockWindow(void);
+static void DrawClock(void);
+static void Task_UpdateClock(u8);
 static bool32 IsDma3ManagerBusyWithBgCopy_(void);
 static void CreateMovingBgDotsTask(void);
 static void DestroyMovingDotsBgTask(void);
@@ -90,8 +135,15 @@ static const u32 sPokegearBgDotsTilemap[] = INCGFX_U32("graphics/pokegear/bg_dot
 static const u16 sPokegearDeviceBgPal[] = INCGFX_U16("graphics/pokegear/device_outline.png", ".gbapal");
 static const u32 sPokegearDeviceBgTiles[] = INCGFX_U32("graphics/pokegear/device_outline.png", ".4bpp.smol", "-num_tiles 53 -Wnum_tiles");
 static const u32 sPokegearDeviceBgTilemap[] = INCGFX_U32("graphics/pokegear/device_outline_map.bin", ".smolTM");
-static const u16 sMatchCallBlueLightPal[] = INCGFX_U16("graphics/pokegear/blue_light.png", ".gbapal");
-static const u32 sMatchCallBlueLightTiles[] = INCGFX_U32("graphics/pokegear/blue_light.png", ".4bpp.smol");
+// The blue light is on the device outline where the option icons are now, so it isn't shown
+//static const u16 sMatchCallBlueLightPal[] = INCGFX_U16("graphics/pokegear/blue_light.png", ".gbapal");
+//static const u32 sMatchCallBlueLightTiles[] = INCGFX_U32("graphics/pokegear/blue_light.png", ".4bpp.smol");
+static const u16 sPokegearMenuIcons_Pal[] = INCGFX_U16("graphics/pokegear/main_menu/icons.png", ".gbapal");
+static const u32 sPokegearMenuIcons_Gfx[] = INCGFX_U32("graphics/pokegear/main_menu/icons.png", ".4bpp.smol");
+// The clock's panel and digits share the panel's palette, and aren't compressed since they're drawn on a window
+static const u16 sPokegearClock_Pal[] = INCGFX_U16("graphics/pokegear/main_menu/clock_panel.png", ".gbapal");
+static const u32 sPokegearClockPanel_Gfx[] = INCGFX_U32("graphics/pokegear/main_menu/clock_panel.png", ".4bpp");
+static const u32 sPokegearClockDigits_Gfx[] = INCGFX_U32("graphics/pokegear/main_menu/clock_digits.png", ".4bpp");
 
 static const struct BgTemplate sPokegearMainMenuBgTemplates[] = {
     {
@@ -131,30 +183,37 @@ static const LoopedTask sMenuHandlerLoopTaskFuncs[] =
 static const struct CompressedSpriteSheet sPokegearOptionsSpriteSheets[] =
 {
     {
-        .data = gPokegearOptions_Gfx,
-        .size = 0x0C00,
+        //.data = gPokegearOptions_Gfx,
+        //.size = 0x0C00,
+        .data = sPokegearMenuIcons_Gfx,
+        .size = 0x1000,
         .tag = GFXTAG_OPTIONS
     },
-    {
-        .data = sMatchCallBlueLightTiles,
-        .size = 0x0100,
-        .tag = GFXTAG_BLUE_LIGHT
-    }
+    //{
+    //    .data = sMatchCallBlueLightTiles,
+    //    .size = 0x0100,
+    //    .tag = GFXTAG_BLUE_LIGHT
+    //}
 };
 
 static const struct SpritePalette sPokegearOptionsSpritePalettes[] =
 {
-    {&gPokegearOptions_Pal[0x00], PALTAG_OPTIONS_DEFAULT},
-    {&gPokegearOptions_Pal[0x30], PALTAG_OPTIONS_BEIGE},
-    {&gPokegearOptions_Pal[0x40], PALTAG_OPTIONS_RED},
-    {sMatchCallBlueLightPal, PALTAG_BLUE_LIGHT},
+    //{&gPokegearOptions_Pal[0x00], PALTAG_OPTIONS_DEFAULT},
+    //{&gPokegearOptions_Pal[0x30], PALTAG_OPTIONS_BEIGE},
+    //{&gPokegearOptions_Pal[0x40], PALTAG_OPTIONS_RED},
+    //{sMatchCallBlueLightPal, PALTAG_BLUE_LIGHT},
+    {sPokegearMenuIcons_Pal, PALTAG_OPTIONS_DEFAULT},
     {}
 };
 
 // Tile number, palette tag offset
-static const u16 sOptionsLabelGfx_RegionMap[] = {0x000, PALTAG_OPTIONS_DEFAULT - PALTAG_OPTIONS_START};
-static const u16 sOptionsLabelGfx_MatchCall[] = {0x020, PALTAG_OPTIONS_RED - PALTAG_OPTIONS_START};
-static const u16 sOptionsLabelGfx_SwitchOff[] = {0x040, PALTAG_OPTIONS_BEIGE - PALTAG_OPTIONS_START};
+//static const u16 sOptionsLabelGfx_RegionMap[] = {0x000, PALTAG_OPTIONS_DEFAULT - PALTAG_OPTIONS_START};
+//static const u16 sOptionsLabelGfx_MatchCall[] = {0x020, PALTAG_OPTIONS_RED - PALTAG_OPTIONS_START};
+//static const u16 sOptionsLabelGfx_SwitchOff[] = {0x040, PALTAG_OPTIONS_BEIGE - PALTAG_OPTIONS_START};
+static const u16 sOptionsLabelGfx_SwitchOff[] = {0x000, PALTAG_OPTIONS_DEFAULT - PALTAG_OPTIONS_START};
+static const u16 sOptionsLabelGfx_RegionMap[] = {0x020, PALTAG_OPTIONS_DEFAULT - PALTAG_OPTIONS_START};
+static const u16 sOptionsLabelGfx_MatchCall[] = {0x040, PALTAG_OPTIONS_DEFAULT - PALTAG_OPTIONS_START};
+static const u16 sOptionsLabelGfx_Radio[]     = {0x060, PALTAG_OPTIONS_DEFAULT - PALTAG_OPTIONS_START};
 
 struct
 {
@@ -198,8 +257,11 @@ struct
     // Main menu labels are filled in at runtime from sMainMenuOptionLabelGfx
     [POKEGEAR_MENU_TYPE_DEFAULT] =
     {
-        .yStart = 42,
-        .deltaY = 20,
+        //.yStart = 42,
+        //.deltaY = 20,
+        // The icons start just below the header, one pixel apart
+        .yStart = 48,
+        .deltaY = OPTION_ICON_HEIGHT + 1,
     },
 };
 
@@ -207,13 +269,15 @@ static const u16 *const sMainMenuOptionLabelGfx[] =
 {
     [POKEGEAR_MENUITEM_MAP]        = sOptionsLabelGfx_RegionMap,
     [POKEGEAR_MENUITEM_MATCH_CALL] = sOptionsLabelGfx_MatchCall,
+    [POKEGEAR_MENUITEM_RADIO]      = sOptionsLabelGfx_Radio,
     [POKEGEAR_MENUITEM_SWITCH_OFF] = sOptionsLabelGfx_SwitchOff,
 };
 
 static const struct WindowTemplate sOptionDescWindowTemplate =
 {
     .bg = 1,
-    .tilemapLeft = 3,
+    //.tilemapLeft = 3,
+    .tilemapLeft = 5, // The box is to the right of the option icons
     .tilemapTop = 17,
     .width = 24,
     .height = 2,
@@ -221,14 +285,33 @@ static const struct WindowTemplate sOptionDescWindowTemplate =
     .baseBlock = 8
 };
 
+// Fills the space between the option icons, the header and the option description
+static const struct WindowTemplate sClockWindowTemplate =
+{
+    .bg = 1,
+    .tilemapLeft = 5,
+    .tilemapTop = 4,
+    .width = 24,
+    .height = 12,
+    .paletteNum = 4,
+    .baseBlock = 56
+};
+
 static const u8 *const sPageDescriptions[] =
 {
     [POKEGEAR_MENUITEM_MAP]        = COMPOUND_STRING("Check the map of the HOENN region"),
     [POKEGEAR_MENUITEM_MATCH_CALL] = COMPOUND_STRING("Call a registered TRAINER."),
+    [POKEGEAR_MENUITEM_RADIO]      = COMPOUND_STRING("Listen to the RADIO."),
     [POKEGEAR_MENUITEM_SWITCH_OFF] = COMPOUND_STRING("Put away the POKéGEAR."),
 };
 
 static const u8 sOptionDescTextColors[]  = {TEXT_COLOR_GREEN, TEXT_COLOR_BLUE, TEXT_COLOR_LIGHT_GREEN};
+
+// Background, text and shadow colors from the clock's palette
+static const u8 sClockDayTextColors[] = {TEXT_COLOR_TRANSPARENT, 10, 11};
+
+// Hours and minutes, relative to the clock's window
+static const u8 sClockDigitXPositions[] = {58, 72, 89, 103};
 
 static const struct OamData sOamData_MenuOption =
 {
@@ -236,14 +319,18 @@ static const struct OamData sOamData_MenuOption =
     .affineMode = ST_OAM_AFFINE_OFF,
     .objMode = ST_OAM_OBJ_NORMAL,
     .bpp = ST_OAM_4BPP,
-    .shape = SPRITE_SHAPE(32x16),
+    //.shape = SPRITE_SHAPE(32x16),
+    .shape = SPRITE_SHAPE(64x32),
     .x = 0,
-    .size = SPRITE_SIZE(32x16),
+    //.size = SPRITE_SIZE(32x16),
+    .size = SPRITE_SIZE(64x32),
     .tileNum = 0,
-    .priority = 2,
+    //.priority = 2,
+    .priority = 1,
     .paletteNum = 0,
 };
 
+#if 0 // The selected option no longer zooms in when it's chosen
 static const union AffineAnimCmd sAffineAnim_MenuOption_Normal[] =
 {
     AFFINEANIMCMD_FRAME(0x100, 0x100, 0, 0),
@@ -262,15 +349,17 @@ static const union AffineAnimCmd *const sAffineAnims_MenuOption[] =
     sAffineAnim_MenuOption_Normal,
     sAffineAnim_MenuOption_Zoom
 };
+#endif
 
 static const struct SpriteTemplate sMenuOptionSpriteTemplate =
 {
     .tileTag = GFXTAG_OPTIONS,
     .paletteTag = PALTAG_OPTIONS_START,
     .oam = &sOamData_MenuOption,
-    .affineAnims = sAffineAnims_MenuOption,
+    //.affineAnims = sAffineAnims_MenuOption,
 };
 
+#if 0 // The blue light isn't shown
 static const struct OamData sBlueLightOamData =
 {
     .y = 0,
@@ -291,6 +380,7 @@ static const struct SpriteTemplate sMatchCallBlueLightSpriteTemplate =
     .paletteTag = PALTAG_BLUE_LIGHT,
     .oam = &sBlueLightOamData,
 };
+#endif
 
 static const struct ScanlineEffectParams sPokegearMainMenuScanlineEffectParams =
 {
@@ -300,6 +390,7 @@ static const struct ScanlineEffectParams sPokegearMainMenuScanlineEffectParams =
     0
 };
 
+#if 0 // Only used for the blue light, which isn't shown
 static bool32 AreAnyTrainerRematchesNearby(void)
 {
 #if FREE_MATCH_CALL == FALSE
@@ -316,6 +407,7 @@ static bool32 AreAnyTrainerRematchesNearby(void)
 
     return FALSE;
 }
+#endif
 
 bool32 OpenPokegearMenuInitial(void)
 {
@@ -371,6 +463,8 @@ void FreeMenuHandlerSubstruct2(void)
     struct Pokegear_MenuGfx *gfx = GetSubstructPtr(POKEGEAR_SUBSTRUCT_MENU_GFX);
 
     DestroyMovingDotsBgTask();
+    DestroyTask(gfx->clockTaskId);
+    RemoveWindow(gfx->clockWindowId);
     RemoveWindow(gfx->optionDescWindowId);
     FreeAndDestroyMainMenuSprites();
     DestroyMenuOptionGlowTask();
@@ -422,6 +516,7 @@ static u32 LoopedTask_OpenMenu(s32 state)
         if (FreeTempTileDataBuffersIfPossible())
             return LT_PAUSE;
         AddOptionDescriptionWindow();
+        AddClockWindow();
         CreateMovingBgDotsTask();
         return LT_INC_AND_CONTINUE;
     case 4:
@@ -430,7 +525,7 @@ static u32 LoopedTask_OpenMenu(s32 state)
     case 5:
         PrintCurrentOptionDescription();
         CreateMenuOptionSprites();
-        CreateMatchCallBlueLightSprite();
+        //CreateMatchCallBlueLightSprite();
         DrawCurrentMenuOptionLabels();
         return LT_INC_AND_PAUSE;
     case 6:
@@ -450,20 +545,21 @@ static u32 LoopedTask_OpenMenu(s32 state)
             PlaySE(SE_POKEGEAR_ON);
             PokegearFadeScreen(POKEGEAR_FADE_FROM_BLACK_ALL);
         }
-        LoadLeftHeaderGfxForIndex(POKEGEAR_GFX_MAIN_MENU);
+        // The main menu has no left header, the option icons are there instead
+        //LoadLeftHeaderGfxForIndex(POKEGEAR_GFX_MAIN_MENU);
         return LT_INC_AND_PAUSE;
     case 8:
         if (IsPaletteFadeActive())
             return LT_PAUSE;
-        ShowLeftHeaderGfx(POKEGEAR_GFX_MAIN_MENU, FALSE, FALSE);
+        //ShowLeftHeaderGfx(POKEGEAR_GFX_MAIN_MENU, FALSE, FALSE);
         StartOptionAnimations_Enter();
         SetupPokegearMenuScanlineEffects();
         return LT_INC_AND_CONTINUE;
     case 9:
         if (AreMenuOptionSpritesMoving())
             return LT_PAUSE;
-        if (AreLeftHeaderSpritesMoving())
-            return LT_PAUSE;
+        //if (AreLeftHeaderSpritesMoving())
+        //    return LT_PAUSE;
         break;
     }
     return LT_FINISH;
@@ -503,14 +599,14 @@ static u32 LoopedTask_OpenPokegearFeature(s32 state)
         SlideMenuHeaderUp();
         ResetBldCnt();
         StartOptionAnimations_Exit();
-        HideMainOrSubMenuLeftHeader(POKEGEAR_GFX_MAIN_MENU, FALSE);
+        //HideMainOrSubMenuLeftHeader(POKEGEAR_GFX_MAIN_MENU, FALSE);
         PlaySE(SE_SELECT);
         return LT_INC_AND_PAUSE;
     case 2:
         if (AreMenuOptionSpritesMoving())
             return LT_PAUSE;
-        if (AreLeftHeaderSpritesMoving())
-            return LT_PAUSE;
+        //if (AreLeftHeaderSpritesMoving())
+        //    return LT_PAUSE;
         PokegearFadeScreen(POKEGEAR_FADE_TO_BLACK);
         return LT_INC_AND_PAUSE;
     case 3:
@@ -533,13 +629,13 @@ static void LoadPokegearOptionPalettes(void)
 static void FreeAndDestroyMainMenuSprites(void)
 {
     FreeSpriteTilesByTag(GFXTAG_OPTIONS);
-    FreeSpriteTilesByTag(GFXTAG_BLUE_LIGHT);
+    //FreeSpriteTilesByTag(GFXTAG_BLUE_LIGHT);
     FreeSpritePaletteByTag(PALTAG_OPTIONS_DEFAULT);
-    FreeSpritePaletteByTag(PALTAG_OPTIONS_BEIGE);
-    FreeSpritePaletteByTag(PALTAG_OPTIONS_RED);
-    FreeSpritePaletteByTag(PALTAG_BLUE_LIGHT);
+    //FreeSpritePaletteByTag(PALTAG_OPTIONS_BEIGE);
+    //FreeSpritePaletteByTag(PALTAG_OPTIONS_RED);
+    //FreeSpritePaletteByTag(PALTAG_BLUE_LIGHT);
     DestroyMenuOptionSprites();
-    DestroyRematchBlueLightSprite();
+    //DestroyRematchBlueLightSprite();
 }
 
 static void CreateMenuOptionSprites(void)
@@ -692,10 +788,15 @@ static void StartOptionAnimations_Exit(void)
         {
             // Unselected options slide out,
             // selected option zooms in
+            //if (gfx->cursorPos != i)
+            //    StartOptionSlide(gfx->iconSprites[i], OPTION_DEFAULT_X, OPTION_EXIT_X, 8);
+            //else
+            //    StartOptionZoom(gfx->iconSprites[i]);
+
+            // Unselected options slide out,
+            // selected option stays until the screen fades
             if (gfx->cursorPos != i)
                 StartOptionSlide(gfx->iconSprites[i], OPTION_DEFAULT_X, OPTION_EXIT_X, 8);
-            else
-                StartOptionZoom(gfx->iconSprites[i]);
         }
     }
 }
@@ -738,6 +839,7 @@ static void StartOptionSlide(struct Sprite **sprites, s32 startX, s32 endX, s32 
     }
 }
 
+#if 0 // The selected option no longer zooms in when it's chosen
 #define sZoomDelay       data[0]
 #define sZoomSetAffine   data[1]
 #define sZoomSpeed       data[2]
@@ -775,6 +877,7 @@ static void StartOptionZoom(struct Sprite **sprites)
     gTasks[taskId].tBlendDelay = 8;
     gfx->numIconsBlending++;
 }
+#endif
 
 static void SetOptionInvisibility(struct Sprite **sprites, bool32 invisible)
 {
@@ -807,6 +910,7 @@ static void SpriteCB_OptionSlide(struct Sprite *sprite)
 #undef sSlideSpeed
 #undef sSlideEndX
 
+#if 0 // The selected option no longer zooms in when it's chosen
 static void SpriteCB_OptionZoom(struct Sprite *sprite)
 {
     s32 temp;
@@ -916,7 +1020,9 @@ static void Task_OptionBlend(u8 taskId)
 #undef tBlendTarget1
 #undef tBlendTarget2
 #undef tBlendCounter
+#endif
 
+#if 0 // The blue light is on the device outline where the option icons are now, so it isn't shown
 // Blue light that blinks if there are available rematches nearby
 static void CreateMatchCallBlueLightSprite(void)
 {
@@ -944,6 +1050,7 @@ static void SpriteCB_BlinkingBlueLight(struct Sprite *sprite)
         sprite->invisible ^= 1;
     }
 }
+#endif
 
 static void AddOptionDescriptionWindow(void)
 {
@@ -964,6 +1071,72 @@ static void PrintCurrentOptionDescription(void)
     FillWindowPixelBuffer(gfx->optionDescWindowId, PIXEL_FILL(6));
     AddTextPrinterParameterized3(gfx->optionDescWindowId, FONT_NORMAL, (192 - width) / 2, 1, sOptionDescTextColors, 0, desc);
 }
+
+static void AddClockWindow(void)
+{
+    struct Pokegear_MenuGfx *gfx = GetSubstructPtr(POKEGEAR_SUBSTRUCT_MENU_GFX);
+
+    CopyPaletteIntoBufferUnfaded(sPokegearClock_Pal, BG_PLTT_ID(sClockWindowTemplate.paletteNum), PLTT_SIZE_4BPP);
+    gfx->clockWindowId = AddWindow(&sClockWindowTemplate);
+    PutWindowTilemap(gfx->clockWindowId);
+    DrawClock();
+    CopyWindowToVram(gfx->clockWindowId, COPYWIN_MAP);
+    gfx->clockTaskId = CreateTask(Task_UpdateClock, 3);
+}
+
+static void DrawClockDigit(u32 windowId, u32 cell, u32 x)
+{
+    BlitBitmapRectToWindow(windowId, (const u8 *)sPokegearClockDigits_Gfx,
+                           cell * CLOCK_CELL_SIZE, 0, CLOCK_CELL_COUNT * CLOCK_CELL_SIZE, CLOCK_CELL_SIZE,
+                           x, CLOCK_DIGITS_Y, CLOCK_DIGIT_WIDTH, CLOCK_DIGIT_HEIGHT);
+}
+
+// Draws the day of the week and the time on a 12-hour clock
+static void DrawClock(void)
+{
+    struct Pokegear_MenuGfx *gfx = GetSubstructPtr(POKEGEAR_SUBSTRUCT_MENU_GFX);
+    u32 windowId = gfx->clockWindowId;
+    const u8 *dayName = gDayNames[GetDayOfWeek()]; // Also updates gLocalTime
+    u32 dayX = CLOCK_DAY_X + (CLOCK_DAY_WIDTH - GetStringWidth(FONT_NORMAL, dayName, -1)) / 2;
+    u32 hours = gLocalTime.hours % 12;
+    u32 minutes = gLocalTime.minutes;
+
+    gfx->clockHours = gLocalTime.hours;
+    gfx->clockMinutes = gLocalTime.minutes;
+    if (hours == 0)
+        hours = 12;
+
+    // The panel is redrawn to erase the previous day and time
+    CopyToWindowPixelBuffer(windowId, sPokegearClockPanel_Gfx, sizeof(sPokegearClockPanel_Gfx), 0);
+    AddTextPrinterParameterized3(windowId, FONT_NORMAL, dayX, CLOCK_DAY_Y, sClockDayTextColors, TEXT_SKIP_DRAW, dayName);
+    DrawClockDigit(windowId, hours >= 10 ? CLOCK_CELL_0 + hours / 10 : CLOCK_CELL_BLANK, sClockDigitXPositions[0]);
+    DrawClockDigit(windowId, CLOCK_CELL_0 + hours % 10, sClockDigitXPositions[1]);
+    DrawClockDigit(windowId, CLOCK_CELL_0 + minutes / 10, sClockDigitXPositions[2]);
+    DrawClockDigit(windowId, CLOCK_CELL_0 + minutes % 10, sClockDigitXPositions[3]);
+    BlitBitmapRectToWindow(windowId, (const u8 *)sPokegearClockDigits_Gfx,
+                           (gLocalTime.hours < 12 ? CLOCK_CELL_AM : CLOCK_CELL_PM) * CLOCK_CELL_SIZE, 0, CLOCK_CELL_COUNT * CLOCK_CELL_SIZE, CLOCK_CELL_SIZE,
+                           CLOCK_MERIDIEM_X, CLOCK_MERIDIEM_Y, CLOCK_MERIDIEM_WIDTH, CLOCK_MERIDIEM_HEIGHT);
+    CopyWindowToVram(windowId, COPYWIN_GFX);
+}
+
+#define tTimer data[0]
+
+// Checks the time once per second, and redraws the clock when the minute changes
+static void Task_UpdateClock(u8 taskId)
+{
+    struct Pokegear_MenuGfx *gfx = GetSubstructPtr(POKEGEAR_SUBSTRUCT_MENU_GFX);
+    s16 *data = gTasks[taskId].data;
+
+    if (++tTimer < 60)
+        return;
+
+    tTimer = 0;
+    RtcCalcLocalTime();
+    if (gLocalTime.minutes != gfx->clockMinutes || gLocalTime.hours != gfx->clockHours)
+        DrawClock();
+}
+
+#undef tTimer
 
 static bool32 IsDma3ManagerBusyWithBgCopy_(void)
 {
@@ -1048,11 +1221,16 @@ static void SetMenuOptionGlow(void)
 {
     int menuType = GetPokegearMenuType();
     int cursorPos = GetPokegearCursorPos();
-    int r4 = sPokegearMenuOptionLabelGfx[menuType].deltaY * cursorPos + sPokegearMenuOptionLabelGfx[menuType].yStart - 8;
+    //int r4 = sPokegearMenuOptionLabelGfx[menuType].deltaY * cursorPos + sPokegearMenuOptionLabelGfx[menuType].yStart - 8;
+    // Top of the selected icon, which is one pixel below the top of its 64x32 sprite
+    int r4 = sPokegearMenuOptionLabelGfx[menuType].deltaY * cursorPos + sPokegearMenuOptionLabelGfx[menuType].yStart - 16 + 1;
     CpuFill16(0, gScanlineEffectRegBuffers[0], DISPLAY_HEIGHT * 2);
     CpuFill16(0, gScanlineEffectRegBuffers[1], DISPLAY_HEIGHT * 2);
-    CpuFill16(RGB(16, 23, 28), &gScanlineEffectRegBuffers[0][r4], 0x20);
-    CpuFill16(RGB(16, 23, 28), &gScanlineEffectRegBuffers[1][r4], 0x20);
+    //CpuFill16(RGB(16, 23, 28), &gScanlineEffectRegBuffers[0][r4], 0x20);
+    //CpuFill16(RGB(16, 23, 28), &gScanlineEffectRegBuffers[1][r4], 0x20);
+    // These are values for REG_WIN0H, the glow's window covers the selected icon
+    CpuFill16(WIN_RANGE(0, OPTION_ICON_WIDTH), &gScanlineEffectRegBuffers[0][r4], OPTION_ICON_HEIGHT * 2);
+    CpuFill16(WIN_RANGE(0, OPTION_ICON_WIDTH), &gScanlineEffectRegBuffers[1][r4], OPTION_ICON_HEIGHT * 2);
 }
 
 void ResetBldCnt_(void)

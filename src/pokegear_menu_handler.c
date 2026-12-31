@@ -42,18 +42,45 @@ static void SetMenuInputHandler(struct Pokegear_Menu *);
 //}
 
 // Cursor falls back to the first option if cursorItem isn't unlocked
+//static void InitMainMenu(struct Pokegear_Menu *menu, u32 cursorItem)
+//{
+//    u32 i;
+//
+//    menu->menuType = POKEGEAR_MENU_TYPE_DEFAULT;
+//    menu->numMainMenuItems = 0;
+//    if (FlagGet(FLAG_ADDED_MAP_TO_POKEGEAR))
+//        menu->mainMenuItems[menu->numMainMenuItems++] = POKEGEAR_MENUITEM_MAP;
+//    menu->mainMenuItems[menu->numMainMenuItems++] = POKEGEAR_MENUITEM_MATCH_CALL;
+//    menu->mainMenuItems[menu->numMainMenuItems++] = POKEGEAR_MENUITEM_SWITCH_OFF;
+//
+//    menu->cursorPos = 0;
+//    for (i = 0; i < menu->numMainMenuItems; i++)
+//    {
+//        if (menu->mainMenuItems[i] == cursorItem)
+//        {
+//            menu->cursorPos = i;
+//            break;
+//        }
+//    }
+//    menu->currMenuItem = menu->mainMenuItems[menu->cursorPos];
+//}
+
+// The options are listed in the order of the icon column, from top to bottom.
+// Cursor falls back to the first option below Switch Off if cursorItem isn't unlocked
 static void InitMainMenu(struct Pokegear_Menu *menu, u32 cursorItem)
 {
     u32 i;
 
     menu->menuType = POKEGEAR_MENU_TYPE_DEFAULT;
     menu->numMainMenuItems = 0;
+    menu->mainMenuItems[menu->numMainMenuItems++] = POKEGEAR_MENUITEM_SWITCH_OFF;
     if (FlagGet(FLAG_ADDED_MAP_TO_POKEGEAR))
         menu->mainMenuItems[menu->numMainMenuItems++] = POKEGEAR_MENUITEM_MAP;
     menu->mainMenuItems[menu->numMainMenuItems++] = POKEGEAR_MENUITEM_MATCH_CALL;
-    menu->mainMenuItems[menu->numMainMenuItems++] = POKEGEAR_MENUITEM_SWITCH_OFF;
+    if (FlagGet(FLAG_ADDED_RADIO_TO_POKEGEAR))
+        menu->mainMenuItems[menu->numMainMenuItems++] = POKEGEAR_MENUITEM_RADIO;
 
-    menu->cursorPos = 0;
+    menu->cursorPos = 1;
     for (i = 0; i < menu->numMainMenuItems; i++)
     {
         if (menu->mainMenuItems[i] == cursorItem)
@@ -90,6 +117,18 @@ bool32 PokegearCallback_Init_MainMenuCursorOnMatchCall(void)
     //menu->cursorPos = POKEGEAR_MENUITEM_MATCH_CALL;
     //menu->currMenuItem = POKEGEAR_MENUITEM_MATCH_CALL;
     InitMainMenu(menu, POKEGEAR_MENUITEM_MATCH_CALL);
+    menu->helpBarIndex = HELPBAR_NONE;
+    SetMenuInputHandler(menu);
+    return TRUE;
+}
+
+bool32 PokegearCallback_Init_MainMenuCursorOnRadio(void)
+{
+    struct Pokegear_Menu *menu = AllocSubstruct(POKEGEAR_SUBSTRUCT_MAIN_MENU_HANDLER, sizeof(struct Pokegear_Menu));
+    if (!menu)
+        return FALSE;
+
+    InitMainMenu(menu, POKEGEAR_MENUITEM_RADIO);
     menu->helpBarIndex = HELPBAR_NONE;
     SetMenuInputHandler(menu);
     return TRUE;
@@ -151,6 +190,10 @@ static u32 HandleMainMenuInput(struct Pokegear_Menu *menu)
         case POKEGEAR_MENUITEM_MATCH_CALL:
             menu->helpBarIndex = HELPBAR_MC_TRAINER_LIST;
             SetMenuIdAndCB(menu, POKEGEAR_MATCH_CALL);
+            return POKEGEAR_MENU_FUNC_OPEN_FEATURE;
+        case POKEGEAR_MENUITEM_RADIO:
+            menu->helpBarIndex = HELPBAR_RADIO;
+            SetMenuIdAndCB(menu, POKEGEAR_RADIO);
             return POKEGEAR_MENU_FUNC_OPEN_FEATURE;
         case POKEGEAR_MENUITEM_SWITCH_OFF:
             return POKEGEAR_MENU_FUNC_EXIT;
