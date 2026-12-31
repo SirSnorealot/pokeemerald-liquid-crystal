@@ -125,9 +125,9 @@ static u32 LoopedTask_OpenRadio(s32 state)
     switch (state)
     {
     case 0:
-        // The screen is black at this point. The main menu's device outline (BG 2) and dots (BG 3)
-        // are kept, and BG 1 is cleared for the message. BG 1 needs a new tilemap buffer, since the
-        // one it had belonged to the main menu.
+        // The screen is black at this point. The main menu's dots (BG 3) are kept, and BG 1 is
+        // cleared for the message. BG 1 needs a new tilemap buffer, since the one it had
+        // belonged to the main menu.
         HideBg(1);
         BgDmaFill(1, PIXEL_FILL(0), 0, 1);
         SetBgTilemapBuffer(1, gfx->tilemapBuffer);
@@ -176,7 +176,6 @@ static u32 LoopedTask_ExitRadio(s32 state)
             return LT_PAUSE;
 
         HideBg(1);
-        HideBg(2);
         HideBg(3);
         return LT_INC_AND_PAUSE;
     }

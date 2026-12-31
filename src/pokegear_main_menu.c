@@ -42,7 +42,7 @@ static u32 LoopedTask_InitPokegearMenu(s32);
 
 static const u16 sSpinningPokegear_Pal[] = INCGFX_U16("graphics/pokegear/nav_icon.png", ".gbapal");
 static const u32 sSpinningPokegear_Gfx[] = INCGFX_U32("graphics/pokegear/nav_icon.png", ".4bpp.smol");
-static const u32 sBlueLightCopy[] = INCGFX_U32("graphics/pokegear/blue_light.png", ".4bpp.smol"); // Unused copy of sMatchCallBlueLightTiles
+//static const u32 sBlueLightCopy[] = INCGFX_U32("graphics/pokegear/blue_light.png", ".4bpp.smol"); // Unused copy of sMatchCallBlueLightTiles
 
 const struct BgTemplate gPokegearMainMenuBgTemplates[] =
 {

@@ -132,10 +132,10 @@ static void SetMenuOptionGlow(void);
 static const u16 sPokegearBgDotsPal[] = INCGFX_U16("graphics/pokegear/bg_dots.png", ".gbapal");
 static const u32 sPokegearBgDotsTiles[] = INCGFX_U32("graphics/pokegear/bg_dots.png", ".4bpp.smol");
 static const u32 sPokegearBgDotsTilemap[] = INCGFX_U32("graphics/pokegear/bg_dots.bin", ".smolTM");
-static const u16 sPokegearDeviceBgPal[] = INCGFX_U16("graphics/pokegear/device_outline.png", ".gbapal");
-static const u32 sPokegearDeviceBgTiles[] = INCGFX_U32("graphics/pokegear/device_outline.png", ".4bpp.smol", "-num_tiles 53 -Wnum_tiles");
-static const u32 sPokegearDeviceBgTilemap[] = INCGFX_U32("graphics/pokegear/device_outline_map.bin", ".smolTM");
-// The blue light is on the device outline where the option icons are now, so it isn't shown
+//static const u16 sPokegearDeviceBgPal[] = INCGFX_U16("graphics/pokegear/device_outline.png", ".gbapal");
+//static const u32 sPokegearDeviceBgTiles[] = INCGFX_U32("graphics/pokegear/device_outline.png", ".4bpp.smol", "-num_tiles 53 -Wnum_tiles");
+//static const u32 sPokegearDeviceBgTilemap[] = INCGFX_U32("graphics/pokegear/device_outline_map.bin", ".smolTM");
+// The blue light was part of the device outline, so it isn't shown either
 //static const u16 sMatchCallBlueLightPal[] = INCGFX_U16("graphics/pokegear/blue_light.png", ".gbapal");
 //static const u32 sMatchCallBlueLightTiles[] = INCGFX_U32("graphics/pokegear/blue_light.png", ".4bpp.smol");
 static const u16 sPokegearMenuIcons_Pal[] = INCGFX_U16("graphics/pokegear/main_menu/icons.png", ".gbapal");
@@ -154,14 +154,14 @@ static const struct BgTemplate sPokegearMainMenuBgTemplates[] = {
         .paletteMode = 0,
         .priority = 1,
         .baseTile = 0x000
-    }, {
-        .bg = 2,
-        .charBaseIndex = 2,
-        .mapBaseIndex = 23,
-        .screenSize = 0,
-        .paletteMode = 0,
-        .priority = 2,
-        .baseTile = 0x000
+    //}, {
+    //    .bg = 2,
+    //    .charBaseIndex = 2,
+    //    .mapBaseIndex = 23,
+    //    .screenSize = 0,
+    //    .paletteMode = 0,
+    //    .priority = 2,
+    //    .baseTile = 0x000
     }, {
         .bg = 3,
         .charBaseIndex = 3,
@@ -493,48 +493,49 @@ static u32 LoopedTask_OpenMenu(s32 state)
         CopyPaletteIntoBufferUnfaded(gPokegearMessageBox_Pal, BG_PLTT_ID(1), PLTT_SIZE_4BPP);
         ChangeBgX(1, 0, BG_COORD_SET);
         ChangeBgY(1, 0, BG_COORD_SET);
-        ChangeBgX(2, 0, BG_COORD_SET);
-        ChangeBgY(2, 0, BG_COORD_SET);
+        //ChangeBgX(2, 0, BG_COORD_SET);
+        //ChangeBgY(2, 0, BG_COORD_SET);
+        HideBg(2); // Unused here, and Match Call leaves it showing
         ChangeBgX(3, 0, BG_COORD_SET);
         ChangeBgY(3, 0, BG_COORD_SET);
         return LT_INC_AND_PAUSE;
+    //case 1:
+    //    if (FreeTempTileDataBuffersIfPossible())
+    //        return LT_PAUSE;
+    //    DecompressAndCopyTileDataToVram(2, sPokegearDeviceBgTiles, 0, 0, 0);
+    //    DecompressAndCopyTileDataToVram(2, sPokegearDeviceBgTilemap, 0, 0, 1);
+    //    CopyPaletteIntoBufferUnfaded(sPokegearDeviceBgPal, BG_PLTT_ID(2), sizeof(sPokegearDeviceBgPal));
+    //    return LT_INC_AND_PAUSE;
     case 1:
-        if (FreeTempTileDataBuffersIfPossible())
-            return LT_PAUSE;
-        DecompressAndCopyTileDataToVram(2, sPokegearDeviceBgTiles, 0, 0, 0);
-        DecompressAndCopyTileDataToVram(2, sPokegearDeviceBgTilemap, 0, 0, 1);
-        CopyPaletteIntoBufferUnfaded(sPokegearDeviceBgPal, BG_PLTT_ID(2), sizeof(sPokegearDeviceBgPal));
-        return LT_INC_AND_PAUSE;
-    case 2:
         if (FreeTempTileDataBuffersIfPossible())
             return LT_PAUSE;
         DecompressAndCopyTileDataToVram(3, sPokegearBgDotsTiles, 0, 0, 0);
         DecompressAndCopyTileDataToVram(3, sPokegearBgDotsTilemap, 0, 0, 1);
         CopyPaletteIntoBufferUnfaded(sPokegearBgDotsPal, BG_PLTT_ID(3), sizeof(sPokegearBgDotsPal));
         return LT_INC_AND_PAUSE;
-    case 3:
+    case 2:
         if (FreeTempTileDataBuffersIfPossible())
             return LT_PAUSE;
         AddOptionDescriptionWindow();
         AddClockWindow();
         CreateMovingBgDotsTask();
         return LT_INC_AND_CONTINUE;
-    case 4:
+    case 3:
         LoadPokegearOptionPalettes();
         return LT_INC_AND_CONTINUE;
-    case 5:
+    case 4:
         PrintCurrentOptionDescription();
         CreateMenuOptionSprites();
         //CreateMatchCallBlueLightSprite();
         DrawCurrentMenuOptionLabels();
         return LT_INC_AND_PAUSE;
-    case 6:
+    case 5:
         if (IsDma3ManagerBusyWithBgCopy_())
             return LT_PAUSE;
         return LT_INC_AND_CONTINUE;
-    case 7:
+    case 6:
         ShowBg(1);
-        ShowBg(2);
+        //ShowBg(2);
         ShowBg(3);
         if (gfx->pokegearAlreadyOpen)
         {
@@ -548,14 +549,14 @@ static u32 LoopedTask_OpenMenu(s32 state)
         // The main menu has no left header, the option icons are there instead
         //LoadLeftHeaderGfxForIndex(POKEGEAR_GFX_MAIN_MENU);
         return LT_INC_AND_PAUSE;
-    case 8:
+    case 7:
         if (IsPaletteFadeActive())
             return LT_PAUSE;
         //ShowLeftHeaderGfx(POKEGEAR_GFX_MAIN_MENU, FALSE, FALSE);
         StartOptionAnimations_Enter();
         SetupPokegearMenuScanlineEffects();
         return LT_INC_AND_CONTINUE;
-    case 9:
+    case 8:
         if (AreMenuOptionSpritesMoving())
             return LT_PAUSE;
         //if (AreLeftHeaderSpritesMoving())
@@ -1022,7 +1023,7 @@ static void Task_OptionBlend(u8 taskId)
 #undef tBlendCounter
 #endif
 
-#if 0 // The blue light is on the device outline where the option icons are now, so it isn't shown
+#if 0 // The blue light was part of the device outline, so it isn't shown either
 // Blue light that blinks if there are available rematches nearby
 static void CreateMatchCallBlueLightSprite(void)
 {
