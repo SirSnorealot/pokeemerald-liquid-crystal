@@ -78,12 +78,8 @@ enum
     POKEGEAR_SUBSTRUCT_REGION_MAP_ZOOM,
     POKEGEAR_SUBSTRUCT_MATCH_CALL_MAIN,
     POKEGEAR_SUBSTRUCT_MATCH_CALL_OPEN,
-    POKEGEAR_SUBSTRUCT_CONDITION_SEARCH_RESULTS,
-    POKEGEAR_SUBSTRUCT_CONDITION_SEARCH_RESULTS_GFX,
     POKEGEAR_SUBSTRUCT_RIBBONS_MON_LIST,
     POKEGEAR_SUBSTRUCT_RIBBONS_MON_MENU,
-    POKEGEAR_SUBSTRUCT_CONDITION_GRAPH_MENU,
-    POKEGEAR_SUBSTRUCT_CONDITION_GRAPH_MENU_GFX,
     POKEGEAR_SUBSTRUCT_RIBBONS_SUMMARY_LIST,
     POKEGEAR_SUBSTRUCT_RIBBONS_SUMMARY_MENU,
     POKEGEAR_SUBSTRUCT_UNUSED,
@@ -96,37 +92,21 @@ enum
 enum
 {
     POKEGEAR_GFX_MAIN_MENU,
-    POKEGEAR_GFX_CONDITION_MENU,
     POKEGEAR_GFX_RIBBONS_MENU,
     POKEGEAR_GFX_MATCH_CALL_MENU,
     POKEGEAR_GFX_MAP_MENU_ZOOMED_OUT,
     POKEGEAR_GFX_MAP_MENU_ZOOMED_IN,
-    POKEGEAR_GFX_PARTY_MENU,
-    POKEGEAR_GFX_SEARCH_MENU,
-    POKEGEAR_GFX_COOL_MENU,
-    POKEGEAR_GFX_BEAUTY_MENU,
-    POKEGEAR_GFX_CUTE_MENU,
-    POKEGEAR_GFX_SMART_MENU,
-    POKEGEAR_GFX_TOUGH_MENU,
     POKEGEAR_GFX_MENUS_END,
 };
-
-#define POKEGEAR_GFX_SUBMENUS_START POKEGEAR_GFX_PARTY_MENU
 
 #define POKEGEAR_MENU_IDS_START 100000
 enum
 {
-    POKEGEAR_MAIN_MENU = POKEGEAR_MENU_IDS_START, // The main menu where the player selects Hoenn Map/Condition/Match Call/Ribbons
+    POKEGEAR_MAIN_MENU = POKEGEAR_MENU_IDS_START, // The main menu where the player selects Map/Match Call/Ribbons
     POKEGEAR_MAIN_MENU_CURSOR_ON_MAP,
-    POKEGEAR_CONDITION_MENU,                     // The first Condition screen where the player selects Party or Search
-    POKEGEAR_CONDITION_SEARCH_MENU,              // The Condition search menu where the player selects a search parameter
     POKEGEAR_MAIN_MENU_CURSOR_ON_MATCH_CALL,
     POKEGEAR_MAIN_MENU_CURSOR_ON_RIBBONS,
     POKEGEAR_REGION_MAP,
-    POKEGEAR_CONDITION_GRAPH_PARTY,              // The Condition graph screen when Party has been selected
-    POKEGEAR_CONDITION_SEARCH_RESULTS,           // The list of results from a Condition search
-    POKEGEAR_CONDITION_GRAPH_SEARCH,             // The Condition graph screen when a search result has been selected
-    POKEGEAR_RETURN_CONDITION_SEARCH,            // Exited the graph screen back to the list of Condition search results
     POKEGEAR_MATCH_CALL,
     POKEGEAR_RIBBONS_MON_LIST,                   // The list of Pokémon with ribbons
     POKEGEAR_RIBBONS_SUMMARY_SCREEN,             // The ribbon summary screen shown when a Pokémon has been selected
@@ -138,8 +118,6 @@ enum
     POKEGEAR_MENU_TYPE_DEFAULT,
     //POKEGEAR_MENU_TYPE_UNLOCK_MC,
     //POKEGEAR_MENU_TYPE_UNLOCK_MC_RIBBONS,
-    POKEGEAR_MENU_TYPE_CONDITION,
-    POKEGEAR_MENU_TYPE_CONDITION_SEARCH,
     POKEGEAR_MENU_TYPE_COUNT
 };
 
@@ -148,22 +126,12 @@ enum
 enum
 {
     POKEGEAR_MENUITEM_MAP,
-    POKEGEAR_MENUITEM_CONDITION,
     POKEGEAR_MENUITEM_MATCH_CALL,
     POKEGEAR_MENUITEM_RIBBONS,
     POKEGEAR_MENUITEM_SWITCH_OFF,
-    POKEGEAR_MENUITEM_CONDITION_PARTY,
-    POKEGEAR_MENUITEM_CONDITION_SEARCH,
-    POKEGEAR_MENUITEM_CONDITION_CANCEL,
-    POKEGEAR_MENUITEM_CONDITION_SEARCH_COOL,
-    POKEGEAR_MENUITEM_CONDITION_SEARCH_BEAUTY,
-    POKEGEAR_MENUITEM_CONDITION_SEARCH_CUTE,
-    POKEGEAR_MENUITEM_CONDITION_SEARCH_SMART,
-    POKEGEAR_MENUITEM_CONDITION_SEARCH_TOUGH,
-    POKEGEAR_MENUITEM_CONDITION_SEARCH_CANCEL,
 };
 
-// Max menu options (condition search uses 6)
+// Max menu options
 #define MAX_POKEGEAR_MENUITEMS 6
 
 enum
@@ -173,9 +141,6 @@ enum
     HELPBAR_MAP_ZOOMED_IN,
     HELPBAR_MAP_ZOOMED_OUT_CANFLY,
     HELPBAR_MAP_ZOOMED_IN_CANFLY,
-    HELPBAR_CONDITION_MON_LIST,
-    HELPBAR_CONDITION_MON_STATUS,
-    HELPBAR_CONDITION_MARKINGS,
     HELPBAR_MC_TRAINER_LIST,
     HELPBAR_MC_CALL_MENU,
     HELPBAR_MC_CHECK_PAGE,
@@ -241,31 +206,9 @@ enum RegionMapFuncIds
 {
     POKEGEAR_MENU_FUNC_NONE,
     POKEGEAR_MENU_FUNC_MOVE_CURSOR,
-    POKEGEAR_MENU_FUNC_OPEN_CONDITION,
-    POKEGEAR_MENU_FUNC_RETURN_TO_MAIN,
-    POKEGEAR_MENU_FUNC_OPEN_CONDITION_SEARCH,
-    POKEGEAR_MENU_FUNC_RETURN_TO_CONDITION,
     POKEGEAR_MENU_FUNC_NO_RIBBON_WINNERS,
     POKEGEAR_MENU_FUNC_RESHOW_DESCRIPTION,
     POKEGEAR_MENU_FUNC_OPEN_FEATURE,
-};
-
-enum
-{
-    CONDITION_FUNC_NONE,
-    CONDITION_FUNC_SLIDE_MON_IN,
-    CONDITION_FUNC_RETURN,
-    CONDITION_FUNC_NO_TRANSITION,
-    CONDITION_FUNC_SLIDE_MON_OUT,
-    CONDITION_FUNC_ADD_MARKINGS,
-    CONDITION_FUNC_CLOSE_MARKINGS,
-};
-
-enum
-{
-    CONDITION_LOAD_MON_INFO,
-    CONDITION_LOAD_GRAPH,
-    CONDITION_LOAD_MON_PIC,
 };
 
 #define POKEGEAR_MENU_FUNC_EXIT  -1
@@ -309,9 +252,6 @@ enum {
 };
 
 // pokegear.c
-void SetSelectedConditionSearch(u32 cursorPos);
-u32 GetSelectedConditionSearch(void);
-
 void CB2_InitPokeGear(void);
 u32 CreateLoopedTask(LoopedTask loopedTask, u32 priority);
 bool32 FuncIsActiveLoopedTask(LoopedTask func);
@@ -389,8 +329,6 @@ void ShutdownPokegear(void);
 bool32 PokegearCallback_Init_MainMenuCursorOnMap(void);
 bool32 PokegearCallback_Init_MainMenuCursorOnMatchCall(void);
 bool32 PokegearCallback_Init_MainMenuCursorOnRibbons(void);
-bool32 PokegearCallback_Init_ConditionMenu(void);
-bool32 PokegearCallback_Init_ConditionSearchMenu(void);
 u32 GetMenuHandlerCallback(void);
 void FreeMenuHandlerSubstruct1(void);
 int GetPokegearMenuType(void);
@@ -443,43 +381,6 @@ bool32 IsRegionMapLoopedTaskActive(void);
 void FreeRegionMapSubstruct1(void);
 void FreeRegionMapSubstruct2(void);
 void UpdateRegionMapHelpBarText(void);
-
-// pokegear_conditions.c
-bool32 PokegearCallback_Init_ConditionGraph_Party(void);
-bool32 PokegearCallback_Init_ConditionGraph_Search(void);
-u32 GetConditionGraphMenuCallback(void);
-void FreeConditionGraphMenuSubstruct1(void);
-bool32 LoadConditionGraphMenuGfx(void);
-bool32 IsConditionMenuSearchMode(void);
-struct ConditionGraph *GetConditionGraphPtr(void);
-u16 GetConditionGraphCurrentListIndex(void);
-u16 GetMonListCount(void);
-u8 GetNumConditionMonSparkles(void);
-bool32 LoadNextConditionMenuMonData(u8 mode);
-u8 TryGetMonMarkId(void);
-u8 *GetConditionMonNameText(u8 loadId);
-u8 *GetConditionMonLocationText(u8 loadId);
-u16 GetConditionMonDataBuffer(void);
-void *GetConditionMonPicGfx(u8 loadId);
-void *GetConditionMonPal(u8 loadId);
-
-// pokegear_conditions_gfx.c
-bool32 OpenConditionGraphMenu(void);
-void CreateConditionGraphMenuLoopedTask(s32 id);
-u32 IsConditionGraphMenuLoopedTaskActive(void);
-void FreeConditionGraphMenuSubstruct2(void);
-u8 GetMonMarkingsData(void);
-
-// pokegear_conditions_search_results.c
-bool32 PokegearCallback_Init_ConditionSearch(void);
-bool32 PokegearCallback_Init_ReturnToMonSearchList(void);
-u32 GetConditionSearchResultsCallback(void);
-void FreeSearchResultSubstruct1(void);
-bool32 OpenConditionSearchResults(void);
-bool32 OpenConditionSearchListFromGraph(void);
-void CreateSearchResultsLoopedTask(s32 idx);
-bool32 IsSearchResultLoopedTaskActive(void);
-void FreeSearchResultSubstruct2(void);
 
 // pokegear_ribbons_list.c
 bool32 PokegearCallback_Init_MonRibbonList(void);

@@ -1882,10 +1882,6 @@ const u16 gContestResultsTitle_Tilemap[]        = INCBIN_U16("graphics/contest/r
 
 // PokéNav
 
-const u16 gPokegearCondition_Pal[] = INCGFX_U16("graphics/pokegear/condition/graph.png", ".gbapal");
-const u32 gPokegearCondition_Gfx[] = INCGFX_U32("graphics/pokegear/condition/graph.png", ".4bpp.smol");
-const u32 gPokegearCondition_Tilemap[] = INCGFX_U32("graphics/pokegear/condition/graph.bin", ".smolTM");
-
 const u16 gPokegearOptions_Tilemap[] = INCBIN_U16("graphics/pokegear/options/options.bin");
 const u32 gPokegearOptions_Gfx[] = INCGFX_U32("graphics/pokegear/options/options.4bpp", ".smol");
 const u16 gPokegearOptions_Pal[] = INCGFX_U16("graphics/pokegear/options/options.pal", ".gbapal");
@@ -1895,18 +1891,10 @@ const u32 gPokegearHeader_Gfx[] = INCGFX_U32("graphics/pokegear/header.png", ".4
 const u32 gPokegearHeader_Tilemap[] = INCGFX_U32("graphics/pokegear/header.bin", ".smolTM");
 
 const u16 gPokegearLeftHeader_Pal[] = INCGFX_U16("graphics/pokegear/left_headers/palette.pal", ".gbapal");
-const u32 gPokegearLeftHeaderBeauty_Gfx[] = INCGFX_U32("graphics/pokegear/left_headers/beauty.png", ".4bpp.smol");
-const u32 gPokegearLeftHeaderSmart_Gfx[] = INCGFX_U32("graphics/pokegear/left_headers/smart.png", ".4bpp.smol");
-const u32 gPokegearLeftHeaderCondition_Gfx[] = INCGFX_U32("graphics/pokegear/left_headers/condition.png", ".4bpp.smol");
-const u32 gPokegearLeftHeaderCute_Gfx[] = INCGFX_U32("graphics/pokegear/left_headers/cute.png", ".4bpp.smol");
 const u32 gPokegearLeftHeaderMatchCall_Gfx[] = INCGFX_U32("graphics/pokegear/left_headers/match_call.png", ".4bpp.smol");
 const u32 gPokegearLeftHeaderMainMenu_Gfx[] = INCGFX_U32("graphics/pokegear/left_headers/main_menu.png", ".4bpp.smol");
 const u32 gPokegearLeftHeaderHoennMap_Gfx[] = INCGFX_U32("graphics/pokegear/left_headers/hoenn_map.png", ".4bpp.smol");
 const u32 gPokegearLeftHeaderRibbons_Gfx[] = INCGFX_U32("graphics/pokegear/left_headers/ribbons.png", ".4bpp.smol");
-const u32 gPokegearLeftHeaderSearch_Gfx[] = INCGFX_U32("graphics/pokegear/left_headers/search.png", ".4bpp.smol");
-const u32 gPokegearLeftHeaderTough_Gfx[] = INCGFX_U32("graphics/pokegear/left_headers/tough.png", ".4bpp.smol");
-const u32 gPokegearLeftHeaderCool_Gfx[] = INCGFX_U32("graphics/pokegear/left_headers/cool.png", ".4bpp.smol");
-const u32 gPokegearLeftHeaderParty_Gfx[] = INCGFX_U32("graphics/pokegear/left_headers/party.png", ".4bpp.smol");
 
 const u16 gPokegearMessageBox_Pal[] = INCGFX_U16("graphics/pokegear/message.png", ".gbapal");
 const u32 gPokegearMessageBox_Gfx[] = INCGFX_U32("graphics/pokegear/message.png", ".4bpp.smol");

@@ -18,72 +18,14 @@ struct Pokegear_Menu
 };
 
 static bool32 UpdateMenuCursorPos(struct Pokegear_Menu *);
-static void ReturnToConditionMenu(struct Pokegear_Menu *);
-static void ReturnToMainMenu(struct Pokegear_Menu *);
 static u32 GetMenuId(struct Pokegear_Menu *);
 static void SetMenuIdAndCB(struct Pokegear_Menu *, u32);
-static u32 CB2_ReturnToConditionMenu(struct Pokegear_Menu *);
-static u32 CB2_ReturnToMainMenu(struct Pokegear_Menu *);
-static u32 HandleConditionSearchMenuInput(struct Pokegear_Menu *);
-static u32 HandleConditionMenuInput(struct Pokegear_Menu *);
 static u32 HandleCantOpenRibbonsInput(struct Pokegear_Menu *);
 static u32 HandleMainMenuInputEndTutorial(struct Pokegear_Menu *);
 static u32 HandleMainMenuInputTutorial(struct Pokegear_Menu *);
 static u32 HandleMainMenuInput(struct Pokegear_Menu *);
 static u32 (*GetMainMenuInputHandler(void))(struct Pokegear_Menu *);
 static void SetMenuInputHandler(struct Pokegear_Menu *);
-
-// Number of entries - 1 for that menu type
-// The main menu (POKEGEAR_MENU_TYPE_DEFAULT) is built at runtime instead, see InitMainMenu
-static const u8 sLastCursorPositions[] =
-{
-    //[POKEGEAR_MENU_TYPE_DEFAULT]           = 2,
-    //[POKEGEAR_MENU_TYPE_UNLOCK_MC]         = 3,
-    //[POKEGEAR_MENU_TYPE_UNLOCK_MC_RIBBONS] = 4,
-    [POKEGEAR_MENU_TYPE_CONDITION]         = 2,
-    [POKEGEAR_MENU_TYPE_CONDITION_SEARCH]  = 5
-};
-
-static const u8 sMenuItems[][MAX_POKEGEAR_MENUITEMS] =
-{
-    //[POKEGEAR_MENU_TYPE_DEFAULT] =
-    //{
-    //    POKEGEAR_MENUITEM_MAP,
-    //    POKEGEAR_MENUITEM_CONDITION,
-    //    [2 ... MAX_POKEGEAR_MENUITEMS - 1] = POKEGEAR_MENUITEM_SWITCH_OFF
-    //},
-    //[POKEGEAR_MENU_TYPE_UNLOCK_MC] =
-    //{
-    //    POKEGEAR_MENUITEM_MAP,
-    //    POKEGEAR_MENUITEM_CONDITION,
-    //    POKEGEAR_MENUITEM_MATCH_CALL,
-    //    [3 ... MAX_POKEGEAR_MENUITEMS - 1] = POKEGEAR_MENUITEM_SWITCH_OFF
-    //},
-    //[POKEGEAR_MENU_TYPE_UNLOCK_MC_RIBBONS] =
-    //{
-    //    POKEGEAR_MENUITEM_MAP,
-    //    POKEGEAR_MENUITEM_CONDITION,
-    //    POKEGEAR_MENUITEM_MATCH_CALL,
-    //    POKEGEAR_MENUITEM_RIBBONS,
-    //    [4 ... MAX_POKEGEAR_MENUITEMS - 1] = POKEGEAR_MENUITEM_SWITCH_OFF
-    //},
-    [POKEGEAR_MENU_TYPE_CONDITION] =
-    {
-        POKEGEAR_MENUITEM_CONDITION_PARTY,
-        POKEGEAR_MENUITEM_CONDITION_SEARCH,
-        POKEGEAR_MENUITEM_CONDITION_CANCEL,
-        [3 ... MAX_POKEGEAR_MENUITEMS - 1] = POKEGEAR_MENUITEM_SWITCH_OFF
-    },
-    [POKEGEAR_MENU_TYPE_CONDITION_SEARCH] =
-    {
-        POKEGEAR_MENUITEM_CONDITION_SEARCH_COOL,
-        POKEGEAR_MENUITEM_CONDITION_SEARCH_BEAUTY,
-        POKEGEAR_MENUITEM_CONDITION_SEARCH_CUTE,
-        POKEGEAR_MENUITEM_CONDITION_SEARCH_SMART,
-        POKEGEAR_MENUITEM_CONDITION_SEARCH_TOUGH,
-        POKEGEAR_MENUITEM_CONDITION_SEARCH_CANCEL
-    },
-};
 
 //static u8 GetPokegearMainMenuType(void)
 //{
@@ -109,8 +51,6 @@ static void InitMainMenu(struct Pokegear_Menu *menu, u32 cursorItem)
     menu->numMainMenuItems = 0;
     if (FlagGet(FLAG_ADDED_MAP_TO_POKEGEAR))
         menu->mainMenuItems[menu->numMainMenuItems++] = POKEGEAR_MENUITEM_MAP;
-    if (FlagGet(FLAG_ADDED_CONDITION_TO_POKEGEAR))
-        menu->mainMenuItems[menu->numMainMenuItems++] = POKEGEAR_MENUITEM_CONDITION;
     menu->mainMenuItems[menu->numMainMenuItems++] = POKEGEAR_MENUITEM_MATCH_CALL;
     if (FlagGet(FLAG_SYS_RIBBON_GET))
         menu->mainMenuItems[menu->numMainMenuItems++] = POKEGEAR_MENUITEM_RIBBONS;
@@ -172,34 +112,6 @@ bool32 PokegearCallback_Init_MainMenuCursorOnRibbons(void)
     return TRUE;
 }
 
-bool32 PokegearCallback_Init_ConditionMenu(void)
-{
-    struct Pokegear_Menu *menu = AllocSubstruct(POKEGEAR_SUBSTRUCT_MAIN_MENU_HANDLER, sizeof(struct Pokegear_Menu));
-    if (!menu)
-        return FALSE;
-
-    menu->menuType = POKEGEAR_MENU_TYPE_CONDITION;
-    menu->cursorPos = 0;   //party
-    menu->currMenuItem = POKEGEAR_MENUITEM_CONDITION_PARTY;
-    menu->helpBarIndex = HELPBAR_NONE;
-    SetMenuInputHandler(menu);
-    return TRUE;
-}
-
-bool32 PokegearCallback_Init_ConditionSearchMenu(void)
-{
-    struct Pokegear_Menu *menu = AllocSubstruct(POKEGEAR_SUBSTRUCT_MAIN_MENU_HANDLER, sizeof(struct Pokegear_Menu));
-    if (!menu)
-        return FALSE;
-
-    menu->menuType = POKEGEAR_MENU_TYPE_CONDITION_SEARCH;
-    menu->cursorPos = GetSelectedConditionSearch();
-    menu->currMenuItem = menu->cursorPos + POKEGEAR_MENUITEM_CONDITION_SEARCH_COOL;
-    menu->helpBarIndex = HELPBAR_NONE;
-    SetMenuInputHandler(menu);
-    return TRUE;
-}
-
 static void SetMenuInputHandler(struct Pokegear_Menu *menu)
 {
     switch (menu->menuType)
@@ -210,12 +122,6 @@ static void SetMenuInputHandler(struct Pokegear_Menu *menu)
     //case POKEGEAR_MENU_TYPE_UNLOCK_MC:
     //case POKEGEAR_MENU_TYPE_UNLOCK_MC_RIBBONS:
         menu->callback = GetMainMenuInputHandler();
-        break;
-    case POKEGEAR_MENU_TYPE_CONDITION:
-        menu->callback = HandleConditionMenuInput;
-        break;
-    case POKEGEAR_MENU_TYPE_CONDITION_SEARCH:
-        menu->callback = HandleConditionSearchMenuInput;
         break;
     }
 }
@@ -259,12 +165,6 @@ static u32 HandleMainMenuInput(struct Pokegear_Menu *menu)
             menu->helpBarIndex = gSaveBlock2Ptr->regionMapZoom ? HELPBAR_MAP_ZOOMED_IN : HELPBAR_MAP_ZOOMED_OUT;
             SetMenuIdAndCB(menu, POKEGEAR_REGION_MAP);
             return POKEGEAR_MENU_FUNC_OPEN_FEATURE;
-        case POKEGEAR_MENUITEM_CONDITION:
-            menu->menuType = POKEGEAR_MENU_TYPE_CONDITION;
-            menu->cursorPos = 0;
-            menu->currMenuItem = sMenuItems[POKEGEAR_MENU_TYPE_CONDITION][0];
-            menu->callback = HandleConditionMenuInput;
-            return POKEGEAR_MENU_FUNC_OPEN_CONDITION;
         case POKEGEAR_MENUITEM_MATCH_CALL:
             menu->helpBarIndex = HELPBAR_MC_TRAINER_LIST;
             SetMenuIdAndCB(menu, POKEGEAR_MATCH_CALL);
@@ -375,102 +275,6 @@ static u32 HandleCantOpenRibbonsInput(struct Pokegear_Menu *menu)
     return POKEGEAR_MENU_FUNC_NONE;
 }
 
-static u32 HandleConditionMenuInput(struct Pokegear_Menu *menu)
-{
-    if (UpdateMenuCursorPos(menu))
-        return POKEGEAR_MENU_FUNC_MOVE_CURSOR;
-
-    if (JOY_NEW(A_BUTTON))
-    {
-        switch (sMenuItems[menu->menuType][menu->cursorPos])
-        {
-        case POKEGEAR_MENUITEM_CONDITION_SEARCH:
-            menu->menuType = POKEGEAR_MENU_TYPE_CONDITION_SEARCH;
-            menu->cursorPos = 0;
-            menu->currMenuItem = sMenuItems[POKEGEAR_MENU_TYPE_CONDITION_SEARCH][0];
-            menu->callback = HandleConditionSearchMenuInput;
-            return POKEGEAR_MENU_FUNC_OPEN_CONDITION_SEARCH;
-        case POKEGEAR_MENUITEM_CONDITION_PARTY:
-            menu->helpBarIndex = 0;
-            SetMenuIdAndCB(menu, POKEGEAR_CONDITION_GRAPH_PARTY);
-            return POKEGEAR_MENU_FUNC_OPEN_FEATURE;
-        case POKEGEAR_MENUITEM_CONDITION_CANCEL:
-            PlaySE(SE_SELECT);
-            ReturnToMainMenu(menu);
-            return POKEGEAR_MENU_FUNC_RETURN_TO_MAIN;
-        }
-    }
-    if (JOY_NEW(B_BUTTON))
-    {
-        if (menu->cursorPos != sLastCursorPositions[menu->menuType])
-        {
-            menu->cursorPos = sLastCursorPositions[menu->menuType];
-            menu->callback = CB2_ReturnToMainMenu;
-            return POKEGEAR_MENU_FUNC_MOVE_CURSOR;
-        }
-        else
-        {
-            PlaySE(SE_SELECT);
-            ReturnToMainMenu(menu);
-            return POKEGEAR_MENU_FUNC_RETURN_TO_MAIN;
-        }
-    }
-
-    return POKEGEAR_MENU_FUNC_NONE;
-}
-
-static u32 HandleConditionSearchMenuInput(struct Pokegear_Menu *menu)
-{
-    if (UpdateMenuCursorPos(menu))
-        return POKEGEAR_MENU_FUNC_MOVE_CURSOR;
-
-    if (JOY_NEW(A_BUTTON))
-    {
-        u8 menuItem = sMenuItems[menu->menuType][menu->cursorPos];
-        if (menuItem != POKEGEAR_MENUITEM_CONDITION_SEARCH_CANCEL)
-        {
-            SetSelectedConditionSearch(menuItem - POKEGEAR_MENUITEM_CONDITION_SEARCH_COOL);
-            SetMenuIdAndCB(menu, POKEGEAR_CONDITION_SEARCH_RESULTS);
-            menu->helpBarIndex = HELPBAR_CONDITION_MON_LIST;
-            return POKEGEAR_MENU_FUNC_OPEN_FEATURE;
-        }
-        else
-        {
-            PlaySE(SE_SELECT);
-            ReturnToConditionMenu(menu);
-            return POKEGEAR_MENU_FUNC_RETURN_TO_CONDITION;
-        }
-    }
-    if (JOY_NEW(B_BUTTON))
-    {
-        if (menu->cursorPos != sLastCursorPositions[menu->menuType])
-        {
-            menu->cursorPos = sLastCursorPositions[menu->menuType];
-            menu->callback = CB2_ReturnToConditionMenu;
-            return POKEGEAR_MENU_FUNC_MOVE_CURSOR;
-        }
-        else
-        {
-            PlaySE(SE_SELECT);
-            ReturnToConditionMenu(menu);
-            return POKEGEAR_MENU_FUNC_RETURN_TO_CONDITION;
-        }
-    }
-    return POKEGEAR_MENU_FUNC_NONE;
-}
-
-static u32 CB2_ReturnToMainMenu(struct Pokegear_Menu *menu)
-{
-    ReturnToMainMenu(menu);
-    return POKEGEAR_MENU_FUNC_RETURN_TO_MAIN;
-}
-
-static u32 CB2_ReturnToConditionMenu(struct Pokegear_Menu *menu)
-{
-    ReturnToConditionMenu(menu);
-    return POKEGEAR_MENU_FUNC_RETURN_TO_CONDITION;
-}
-
 static void SetMenuIdAndCB(struct Pokegear_Menu *menu, u32 menuId)
 {
     menu->menuId = menuId;
@@ -482,33 +286,10 @@ static u32 GetMenuId(struct Pokegear_Menu *menu)
     return menu->menuId;
 }
 
-static void ReturnToMainMenu(struct Pokegear_Menu *menu)
-{
-    //menu->menuType = GetPokegearMainMenuType();
-    //menu->cursorPos = 1;
-    //menu->currMenuItem = sMenuItems[menu->menuType][menu->cursorPos];
-    InitMainMenu(menu, POKEGEAR_MENUITEM_CONDITION);
-    menu->callback = HandleMainMenuInput;
-}
-
-static void ReturnToConditionMenu(struct Pokegear_Menu *menu)
-{
-    menu->menuType = POKEGEAR_MENU_TYPE_CONDITION;
-    menu->cursorPos = 1;
-    menu->currMenuItem = sMenuItems[POKEGEAR_MENU_TYPE_CONDITION][1];
-    menu->callback = HandleConditionMenuInput;
-}
-
 static bool32 UpdateMenuCursorPos(struct Pokegear_Menu *menu)
 {
-    const u8 *items = sMenuItems[menu->menuType];
-    s32 lastCursorPos = sLastCursorPositions[menu->menuType];
-
-    if (menu->menuType == POKEGEAR_MENU_TYPE_DEFAULT)
-    {
-        items = menu->mainMenuItems;
-        lastCursorPos = menu->numMainMenuItems - 1;
-    }
+    const u8 *items = menu->mainMenuItems;
+    s32 lastCursorPos = menu->numMainMenuItems - 1;
 
     if (JOY_NEW(DPAD_UP))
     {

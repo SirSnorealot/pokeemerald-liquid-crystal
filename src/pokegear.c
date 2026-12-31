@@ -19,7 +19,6 @@ struct PokegearResources
     u32 (*currentMenuCb1)(void);
     u32 currentMenuIndex;
     u16 mode;
-    u16 conditionSearchId;
     bool32 hasAnyRibbons;
     void *substructPtrs[POKEGEAR_SUBSTRUCT_COUNT];
 };
@@ -49,7 +48,7 @@ static void Task_RunLoopedTask(u8);
 static void Task_Pokegear(u8);
 static void CB2_InitPokegearForTutorial(void);
 
-const struct PokegearCallbacks PokegearMenuCallbacks[15] =
+const struct PokegearCallbacks PokegearMenuCallbacks[] =
 {
     [POKEGEAR_MAIN_MENU - POKEGEAR_MENU_IDS_START] =
     {
@@ -64,26 +63,6 @@ const struct PokegearCallbacks PokegearMenuCallbacks[15] =
     [POKEGEAR_MAIN_MENU_CURSOR_ON_MAP - POKEGEAR_MENU_IDS_START] =
     {
         .init = PokegearCallback_Init_MainMenuCursorOnMap,
-        .callback = GetMenuHandlerCallback,
-        .open = OpenPokegearMenuNotInitial,
-        .createLoopTask = CreateMenuHandlerLoopedTask,
-        .isLoopTaskActive = IsMenuHandlerLoopedTaskActive,
-        .free1 = FreeMenuHandlerSubstruct1,
-        .free2 = FreeMenuHandlerSubstruct2,
-    },
-    [POKEGEAR_CONDITION_MENU - POKEGEAR_MENU_IDS_START] =
-    {
-        .init = PokegearCallback_Init_ConditionMenu,
-        .callback = GetMenuHandlerCallback,
-        .open = OpenPokegearMenuNotInitial,
-        .createLoopTask = CreateMenuHandlerLoopedTask,
-        .isLoopTaskActive = IsMenuHandlerLoopedTaskActive,
-        .free1 = FreeMenuHandlerSubstruct1,
-        .free2 = FreeMenuHandlerSubstruct2,
-    },
-    [POKEGEAR_CONDITION_SEARCH_MENU - POKEGEAR_MENU_IDS_START] =
-    {
-        .init = PokegearCallback_Init_ConditionSearchMenu,
         .callback = GetMenuHandlerCallback,
         .open = OpenPokegearMenuNotInitial,
         .createLoopTask = CreateMenuHandlerLoopedTask,
@@ -120,46 +99,6 @@ const struct PokegearCallbacks PokegearMenuCallbacks[15] =
         .isLoopTaskActive = IsRegionMapLoopedTaskActive,
         .free1 = FreeRegionMapSubstruct1,
         .free2 = FreeRegionMapSubstruct2,
-    },
-    [POKEGEAR_CONDITION_GRAPH_PARTY - POKEGEAR_MENU_IDS_START] =
-    {
-        .init = PokegearCallback_Init_ConditionGraph_Party,
-        .callback = GetConditionGraphMenuCallback,
-        .open = OpenConditionGraphMenu,
-        .createLoopTask = CreateConditionGraphMenuLoopedTask,
-        .isLoopTaskActive = IsConditionGraphMenuLoopedTaskActive,
-        .free1 = FreeConditionGraphMenuSubstruct1,
-        .free2 = FreeConditionGraphMenuSubstruct2,
-    },
-    [POKEGEAR_CONDITION_SEARCH_RESULTS - POKEGEAR_MENU_IDS_START] =
-    {
-        .init = PokegearCallback_Init_ConditionSearch,
-        .callback = GetConditionSearchResultsCallback,
-        .open = OpenConditionSearchResults,
-        .createLoopTask = CreateSearchResultsLoopedTask,
-        .isLoopTaskActive = IsSearchResultLoopedTaskActive,
-        .free1 = FreeSearchResultSubstruct1,
-        .free2 = FreeSearchResultSubstruct2,
-    },
-    [POKEGEAR_CONDITION_GRAPH_SEARCH - POKEGEAR_MENU_IDS_START] =
-    {
-        .init = PokegearCallback_Init_ConditionGraph_Search,
-        .callback = GetConditionGraphMenuCallback,
-        .open = OpenConditionGraphMenu,
-        .createLoopTask = CreateConditionGraphMenuLoopedTask,
-        .isLoopTaskActive = IsConditionGraphMenuLoopedTaskActive,
-        .free1 = FreeConditionGraphMenuSubstruct1,
-        .free2 = FreeConditionGraphMenuSubstruct2,
-    },
-    [POKEGEAR_RETURN_CONDITION_SEARCH - POKEGEAR_MENU_IDS_START] =
-    {
-        .init = PokegearCallback_Init_ReturnToMonSearchList,
-        .callback = GetConditionSearchResultsCallback,
-        .open = OpenConditionSearchListFromGraph,
-        .createLoopTask = CreateSearchResultsLoopedTask,
-        .isLoopTaskActive = IsSearchResultLoopedTaskActive,
-        .free1 = FreeSearchResultSubstruct1,
-        .free2 = FreeSearchResultSubstruct2,
     },
     [POKEGEAR_MATCH_CALL - POKEGEAR_MENU_IDS_START] =
     {
@@ -569,20 +508,6 @@ u32 GetPokegearMode(void)
 void SetPokegearMode(u16 mode)
 {
     gPokegearResources->mode = mode;
-}
-
-void SetSelectedConditionSearch(u32 cursorPos)
-{
-    u32 searchId = cursorPos;
-
-    if (searchId > POKEGEAR_MENUITEM_CONDITION_SEARCH_TOUGH - POKEGEAR_MENUITEM_CONDITION_SEARCH_COOL)
-        searchId = 0;
-    gPokegearResources->conditionSearchId = searchId;
-}
-
-u32 GetSelectedConditionSearch(void)
-{
-    return gPokegearResources->conditionSearchId;
 }
 
 bool32 CanViewRibbonsMenu(void)

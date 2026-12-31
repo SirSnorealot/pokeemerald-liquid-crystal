@@ -376,7 +376,8 @@ static u32 LoopedTask_OpenMatchCall(s32 state)
         ShowBg(3);
         ShowBg(1);
         AllocMatchCallSprites();
-        LoadLeftHeaderGfxForIndex(3);
+        //LoadLeftHeaderGfxForIndex(3);
+        LoadLeftHeaderGfxForIndex(POKEGEAR_GFX_MATCH_CALL_MENU);
         ShowLeftHeaderGfx(POKEGEAR_GFX_MATCH_CALL_MENU, TRUE, FALSE);
         PokegearFadeScreen(POKEGEAR_FADE_FROM_BLACK);
         return LT_INC_AND_PAUSE;

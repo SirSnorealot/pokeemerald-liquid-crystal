@@ -301,16 +301,7 @@ $(WALLPAPERGFXDIR)/whiscash/tiles.4bpp: $(WALLPAPERGFXDIR)/friends_frame2.4bpp $
 ### Pokegear ###
 
 $(PKGEAROPTIONSGFXDIR)/options.4bpp: $(PKGEAROPTIONSGFXDIR)/hoenn_map.4bpp \
-                                     $(PKGEAROPTIONSGFXDIR)/condition.4bpp \
                                      $(PKGEAROPTIONSGFXDIR)/match_call.4bpp \
                                      $(PKGEAROPTIONSGFXDIR)/ribbons.4bpp \
-                                     $(PKGEAROPTIONSGFXDIR)/switch_off.4bpp \
-                                     $(PKGEAROPTIONSGFXDIR)/party.4bpp \
-                                     $(PKGEAROPTIONSGFXDIR)/search.4bpp \
-                                     $(PKGEAROPTIONSGFXDIR)/cool.4bpp \
-                                     $(PKGEAROPTIONSGFXDIR)/beauty.4bpp \
-                                     $(PKGEAROPTIONSGFXDIR)/cute.4bpp \
-                                     $(PKGEAROPTIONSGFXDIR)/smart.4bpp \
-                                     $(PKGEAROPTIONSGFXDIR)/tough.4bpp \
-                                     $(PKGEAROPTIONSGFXDIR)/cancel.4bpp
+                                     $(PKGEAROPTIONSGFXDIR)/switch_off.4bpp
 	@cat $^ >$@

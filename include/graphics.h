@@ -1978,9 +1978,6 @@ extern const u16 gBerryPalette_Kee[];
 extern const u16 gBerryPalette_Maranga[];
 
 //PokéNav
-extern const u16 gPokegearCondition_Pal[];
-extern const u32 gPokegearCondition_Gfx[];
-extern const u32 gPokegearCondition_Tilemap[];
 extern const u16 gPokegearOptions_Tilemap[];
 extern const u32 gPokegearOptions_Gfx[];
 extern const u16 gPokegearOptions_Pal[];
@@ -1990,16 +1987,8 @@ extern const u32 gPokegearHeader_Gfx[];
 extern const u32 gPokegearHeader_Tilemap[];
 extern const u32 gPokegearLeftHeaderHoennMap_Gfx[];
 extern const u32 gPokegearLeftHeaderMainMenu_Gfx[];
-extern const u32 gPokegearLeftHeaderCondition_Gfx[];
 extern const u32 gPokegearLeftHeaderRibbons_Gfx[];
 extern const u32 gPokegearLeftHeaderMatchCall_Gfx[];
-extern const u32 gPokegearLeftHeaderParty_Gfx[];
-extern const u32 gPokegearLeftHeaderSearch_Gfx[];
-extern const u32 gPokegearLeftHeaderCool_Gfx[];
-extern const u32 gPokegearLeftHeaderBeauty_Gfx[];
-extern const u32 gPokegearLeftHeaderCute_Gfx[];
-extern const u32 gPokegearLeftHeaderSmart_Gfx[];
-extern const u32 gPokegearLeftHeaderTough_Gfx[];
 extern const u16 gPokegearRibbonsSummaryBg_Pal[];
 extern const u32 gPokegearRibbonsSummaryBg_Gfx[];
 extern const u32 gPokegearRibbonsSummaryBg_Tilemap[];
